@@ -1,0 +1,27 @@
+# build-portable.ps1 was committed with CR-CR-LF line endings, which is not a
+# style question: PowerShell reads a backtick followed by CR as an escaped CR,
+# so every backtick line continuation in the file silently stopped continuing.
+# The visible symptom was the PyTorch step calling its installer with an empty
+# package list --
+#
+#     error: the following required arguments were not provided:
+#       <PACKAGE|--requirements <REQUIREMENTS>|...>
+#
+# -- after the script had already downloaded and installed everything else, so
+# it looked like a uv problem rather than a line-ending one. The script still
+# PARSED clean, which is why nothing caught it.
+#
+# Pin the endings so a checkout cannot reintroduce it.
+*.ps1 text eol=crlf
+*.sh  text eol=lf
+*.py  text eol=lf
+
+# The overlay is pinned by sha256 in `engine-pin.json` and is copied verbatim
+# into the vendored engine tree after a re-vendor. Any line-ending translation
+# on checkout changes the bytes, so the digest stops matching and the file that
+# reaches the engine is not the file that was pinned. Git warned about exactly
+# this ("LF will be replaced by CRLF") when the overlay was first added.
+#
+# `-text` disables the conversion in both directions rather than picking an
+# ending, because what these files should be is *unchanged*.
+engine-overlay/** -text

@@ -1,0 +1,108 @@
+FROM nvidia/cuda:12.8.0-runtime-ubuntu22.04
+
+# ---------------------------------------------------------------------------
+# System packages
+# ---------------------------------------------------------------------------
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3.11 \
+        python3.11-venv \
+        python3-pip \
+        curl \
+        ca-certificates \
+        git \
+        ffmpeg \
+        build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# ---------------------------------------------------------------------------
+# Install uv
+# ---------------------------------------------------------------------------
+RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+ENV PATH="/root/.local/bin:$PATH"
+
+WORKDIR /worker
+
+# ---------------------------------------------------------------------------
+# Python environment
+#
+# Dependency layers are ordered cheapest-to-invalidate last: the wrapper deps
+# and the ~3 GB torch download only rebuild when this Dockerfile changes, and
+# the engine deps only when Wan2GP/requirements.txt changes. Application source
+# is copied afterwards so an app-only edit rebuilds no dependency layer.
+# ---------------------------------------------------------------------------
+RUN uv venv .venv --python 3.11 && \
+    . .venv/bin/activate && \
+    uv pip install \
+        fastapi \
+        "uvicorn[standard]" \
+        httpx \
+        pydantic \
+        pydantic-settings \
+        pillow \
+        redis \
+        PyJWT \
+        cryptography \
+        aiofiles \
+        mutagen && \
+    uv pip install \
+        torch torchvision torchaudio \
+        --index-url https://download.pytorch.org/whl/cu128
+
+# ---------------------------------------------------------------------------
+# Wan2GP engine dependencies (mmgp, diffusers, transformers, ...)
+#
+# Required: wgp.py hard-exits when the installed mmgp does not match its pinned
+# target_mmgp_version, so the engine cannot start without this step. Installed
+# AFTER torch on purpose — requirements.txt does not pin torch itself, so the
+# cu128 wheels above survive; the reverse order would overwrite them with the
+# default PyPI (CPU) build.
+# ---------------------------------------------------------------------------
+COPY Wan2GP/requirements.txt ./Wan2GP/requirements.txt
+RUN . .venv/bin/activate && \
+    uv pip install -r Wan2GP/requirements.txt
+
+# ---------------------------------------------------------------------------
+# Application source
+#
+# Two processes live in this image and BOTH are needed for a NAL NET worker:
+#
+#   1. the engine  — `app.main:app` on :8050, the default CMD below;
+#   2. the agent   — `python -m worker_agent`, which polls the nal-net Hub and
+#                    drives the engine over HTTP.
+#
+# `worker_agent/` and `runtimes/` were previously not copied at all, so the
+# image named "worker" could only ever run the engine — the agent was simply
+# absent. Run it as a second container (or a sidecar) against the same image:
+#
+#   docker run --rm --gpus all <image>                       # engine  :8050
+#   docker run --rm \
+#     -e NAL_NET_API_KEY=... -e NAL_NET_USER_ID=... -e NAL_NET_EMAIL=... \
+#     -e NAL_NET_WAN2GP_URL=http://engine:8050 \
+#     <image> .venv/bin/python -m worker_agent               # agent
+# ---------------------------------------------------------------------------
+COPY app/          ./app/
+COPY worker_agent/ ./worker_agent/
+COPY runtimes/     ./runtimes/
+COPY Wan2GP/       ./Wan2GP/
+
+# Template only, at a path nothing loads on purpose. The agent reads
+# `.worker/config.json`; baking a file there would ship an empty api_key that
+# OVERRIDES the environment (load_config wins over the dataclass defaults), so
+# a containerised worker configured purely by `-e NAL_NET_*` would break.
+# Mount a real one at /worker/.worker/config.json, or just use the env vars —
+# see the `_env_overrides` block inside this file for the full list.
+COPY worker-config.example.json ./worker-config.example.json
+
+# ---------------------------------------------------------------------------
+# Runtime
+# ---------------------------------------------------------------------------
+ENV PYTHONPATH=/worker
+ENV NAL_WAN2GP_PORT=8050
+# Ensure auth is on by default in the container image.
+# NAL_WAN2GP_JWT_SIGN_KEY must be injected at runtime via docker run -e or
+# docker-compose env_file — the service will refuse to start if it is unset.
+ENV NAL_WAN2GP_AUTH_ENABLED=true
+
+EXPOSE 8050
+
+CMD [".venv/bin/python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8050"]

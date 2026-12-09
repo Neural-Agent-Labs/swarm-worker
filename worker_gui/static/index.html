@@ -1,0 +1,1752 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HIVE SWARM Worker</title>
+<style>
+  /* Self-contained on purpose: a worker PC may have no internet at first run,
+     and a half-styled control panel is worse than a plain one. */
+  :root {
+    --bg: #f6f7f9;      --panel: #ffffff;   --ink: #14161a;    --muted: #6b7280;
+    --line: #e4e7ec;    --accent: #2f6bff;  --accent-ink: #fff;
+    --ok: #12855b;      --warn: #a2650a;    --bad: #c02626;
+    --ok-bg: #e6f5ee;   --warn-bg: #fdf3e0; --bad-bg: #fdeaea;
+    --log-bg: #10131a;  --log-ink: #cbd5e1;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0e1014;    --panel: #171a21;   --ink: #e8eaed;    --muted: #98a2b3;
+      --line: #262a33;  --accent: #5a8bff;  --accent-ink: #0b0d11;
+      --ok: #4ade80;    --warn: #fbbf24;    --bad: #f87171;
+      --ok-bg: #14301f; --warn-bg: #33260c; --bad-bg: #3a1717;
+      --log-bg: #0a0c11; --log-ink: #b8c2d0;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 "Segoe UI", -apple-system, system-ui, Roboto, Arial, sans-serif;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 24px 20px 60px; }
+
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+  .logo { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .logo span { color: var(--accent); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px;
+    border-radius: 999px; font-size: 13px; font-weight: 600;
+  }
+  .pill.on  { background: var(--ok-bg);   color: var(--ok); }
+  .pill.off { background: var(--bad-bg);  color: var(--bad); }
+  .pill.busy{ background: var(--warn-bg); color: var(--warn); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .pill.on .dot { animation: pulse 1.8s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1 } 50% { opacity: .35 } }
+  .spacer { flex: 1 1 auto; }
+
+  button {
+    font: inherit; font-weight: 600; cursor: pointer; border-radius: 9px;
+    border: 1px solid var(--line); background: var(--panel); color: var(--ink);
+    padding: 9px 16px;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  button.danger  { background: var(--bad); color: #fff; border-color: transparent; }
+  button.small   { padding: 6px 11px; font-size: 13px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 16px 18px;
+  }
+  .card h2 {
+    margin: 0 0 12px; font-size: 12px; font-weight: 700; letter-spacing: .09em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; font-size: 14px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; font-weight: 600; text-align: right; word-break: break-word; }
+  .big { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; }
+
+  section { margin-top: 22px; }
+  section > h1 { font-size: 16px; margin: 0 0 12px; }
+
+  .hero {
+    background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 20px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  }
+  .hero .msg { flex: 1 1 320px; }
+  .hero .msg strong { display: block; font-size: 17px; margin-bottom: 3px; }
+  .hero .msg span { color: var(--muted); font-size: 14px; }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  th { font-size: 12px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; white-space: nowrap; color: var(--muted); }
+  .tag { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .tag.ok   { background: var(--ok-bg);   color: var(--ok); }
+  .tag.no   { background: var(--bad-bg);  color: var(--bad); }
+  .tag.part { background: var(--warn-bg); color: var(--warn); }
+  .pool-status { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .pool-status .muted { font-size: 12px; }
+  .req { font-size: 11px; color: var(--warn); font-weight: 700; margin-left: 6px; }
+  .tablewrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+
+  .bar { height: 6px; background: var(--line); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+  .bar > i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .4s ease; }
+
+  pre#log {
+    background: var(--log-bg); color: var(--log-ink); border-radius: var(--radius);
+    padding: 14px 16px; margin: 0; height: 280px; overflow: auto;
+    font: 12.5px/1.55 "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace;
+    white-space: pre-wrap; word-break: break-word;
+  }
+
+  dialog {
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
+    color: var(--ink); padding: 22px; width: min(400px, 92vw);
+  }
+  dialog::backdrop { background: rgba(0,0,0,.5); }
+  dialog h2 { margin: 0 0 4px; font-size: 18px; }
+  dialog p.sub { margin: 0 0 16px; color: var(--muted); font-size: 13.5px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 5px; }
+  input {
+    width: 100%; padding: 10px 12px; font: inherit; border-radius: 9px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+  }
+  .err { color: var(--bad); font-size: 13.5px; margin-top: 12px; min-height: 1.2em; }
+  .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+  .muted { color: var(--muted); }
+  .foot { margin-top: 26px; font-size: 13px; color: var(--muted); }
+  .credit { margin: 34px 0 8px; font-size: 12.5px; line-height: 1.6; color: var(--muted); text-align: center; }
+  .credit a { color: var(--muted); }
+  .credit b { font-weight: 600; color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">HIVE <span>SWARM</span></div>
+    <div id="status" class="pill off"><i class="dot"></i><span>Offline</span></div>
+    <div class="spacer"></div>
+    <button id="btnAccount" class="small">Sign in</button>
+  </header>
+
+  <div class="hero">
+    <div class="msg">
+      <strong id="heroTitle">Getting ready…</strong>
+      <span id="heroText">Checking your GPU, account and models.</span>
+    </div>
+    <button id="btnMain" class="primary" disabled>Please wait</button>
+    <button id="btnDrain" hidden>Finish and stop</button>
+    <button id="btnResume" class="primary" hidden>Take work again</button>
+    <button id="btnStop" class="danger" hidden>Stop now</button>
+  </div>
+
+  <section>
+    <div class="grid">
+      <div class="card">
+        <h2>Graphics card</h2>
+        <div class="big" id="gpuName">—</div>
+        <dl>
+          <div class="kv"><dt>Memory</dt><dd id="gpuVram">—</dd></div>
+          <div class="kv"><dt>Driver</dt><dd id="gpuDriver">—</dd></div>
+        </dl>
+      </div>
+
+      <div class="card">
+        <h2>Account</h2>
+        <div class="big" id="accEmail">Not signed in</div>
+        <dl>
+          <div class="kv"><dt>Worker</dt><dd id="accWorker">—</dd></div>
+          <div class="kv"><dt>Network</dt><dd id="accHub">—</dd></div>
+        </dl>
+      </div>
+
+      <div class="card">
+        <h2>Jobs completed</h2>
+        <div class="big" id="mJobs">—</div>
+        <dl>
+          <div class="kv"><dt>Failed</dt><dd id="mFailed">—</dd></div>
+          <div class="kv"><dt>Reputation</dt><dd id="mRep">—</dd></div>
+        </dl>
+      </div>
+
+      <div class="card">
+        <h2>Models</h2>
+        <div class="big" id="mdlCount">—</div>
+        <dl>
+          <div class="kv"><dt>Required ready</dt><dd id="mdlReq">—</dd></div>
+          <div class="kv"><dt>On disk</dt><dd id="mdlSize">—</dd></div>
+          <div class="kv"><dt>Manifest says</dt><dd id="mdlDeclared">—</dd></div>
+        </dl>
+        <div class="bar" id="dlBar" hidden><i></i></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h1>Models</h1>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Type</th><th class="num">Size</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody id="models"><tr><td colspan="5" class="muted">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="poolsCard">
+    <h1>Where my card works</h1>
+    <p class="muted" style="margin-top:0">
+      Choose whose jobs this card takes &mdash; any mix. Jobs from your own
+      account on your own card are never charged. The free pool pays nothing:
+      it is for lending your card to people who cannot pay.
+    </p>
+    <div style="display:flex;flex-direction:column;gap:8px;margin:10px 0">
+      <label style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="poolOwn"> Only my own account
+        <span class="muted" style="font-size:.9em">&mdash; jobs you send yourself, from any of your devices</span>
+        <span id="poolOwnStatus" class="pool-status"></span>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="poolGroups"> My closed groups
+      </label>
+      <div id="poolGroupList" style="margin:0 0 0 26px;display:flex;flex-direction:column;gap:6px">
+        <label style="display:flex;align-items:center;gap:8px">
+          <input type="checkbox" id="poolAllGroups"> All my groups, including ones I join later
+        </label>
+        <div id="poolGroupItems" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="poolPublic"> Public NAL NET
+        <span class="muted" style="font-size:.9em">&mdash; paid jobs from anyone</span>
+        <span id="poolPublicStatus" class="pool-status"></span>
+      </label>
+      <label style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="poolFree"> NAL NET free pool
+        <span class="muted" style="font-size:.9em">&mdash; free.nal.digital, pays nothing</span>
+        <span id="poolFreeStatus" class="pool-status"></span>
+      </label>
+    </div>
+    <div class="row" style="display:flex;align-items:center;gap:8px">
+      <button id="btnPools" class="small primary">Save</button>
+      <span id="poolsOk" class="muted" style="font-size:.9em"></span>
+    </div>
+    <div id="poolsNote" class="muted" style="margin-top:6px;font-size:.9em"></div>
+    <div id="poolsStatusNote" class="muted" style="margin-top:6px;font-size:.9em"></div>
+    <div id="poolsErr" class="err"></div>
+  </section>
+
+  <section>
+    <h1>Local group</h1>
+    <p class="muted" style="margin-top:0">
+      Machines sharing work directly. <strong>No account, nothing billed</strong>,
+      ever. One machine holds the queue; the others find it by themselves. Jobs,
+      prompts and results are encrypted to the group and are never readable by
+      anyone outside it. On one network that is the whole story &mdash; nothing
+      leaves it and no NAL server is involved at any point. Machines in different
+      places need something to introduce them; you choose what, below.
+    </p>
+
+    <div id="lgNone">
+      <div class="row" style="display:flex;gap:8px;margin:10px 0">
+        <input id="lgName" placeholder="Name your group, e.g. Studio" style="flex:1">
+        <button id="lgCreate" class="small">Start a group</button>
+      </div>
+      <!-- Signed into every ticket the founder issues and read by every member,
+           so it cannot be changed later. That is why it is a choice made here
+           and not a setting. -->
+      <details id="lgWhere" style="margin:0 0 10px">
+        <summary class="muted" style="font-size:.9em;cursor:pointer">
+          Are these machines on different networks?
+        </summary>
+        <div style="margin:8px 0 0">
+          <select id="lgDisc" style="width:100%;margin-bottom:6px">
+            <option value="lan">Same network &mdash; they find each other by themselves</option>
+            <option value="custom">Different networks &mdash; a meeting point I run</option>
+            <option value="nal">Different networks &mdash; the one NAL runs</option>
+          </select>
+          <input id="lgNodes" hidden style="width:100%;margin-bottom:6px"
+                 placeholder="address of your meeting point, e.g. rv.example.com:47902">
+          <input id="lgRelays" style="width:100%;margin-bottom:6px"
+                 placeholder="relay address, if a machine cannot be dialled at all (optional)">
+          <p class="muted" id="lgDiscNote" style="font-size:.9em;margin:0"></p>
+        </div>
+      </details>
+      <div class="row" style="display:flex;gap:8px;margin:10px 0">
+        <input id="lgTicket" placeholder="…or paste a ticket someone sent you" style="flex:1">
+        <button id="lgJoin" class="small">Join</button>
+      </div>
+      <p class="muted" style="margin:6px 0 0;font-size:.9em">
+        If the sender also gave you an id starting <code>nalgid1.</code>, paste it
+        here &mdash; it is the only check that a ticket is really theirs.
+      </p>
+      <div class="row" style="display:flex;gap:8px;margin:6px 0">
+        <input id="lgGid" placeholder="nalgid1.… (optional, recommended)" style="flex:1">
+        <input id="lgPeer" placeholder="address, if discovery is blocked" style="flex:1">
+      </div>
+    </div>
+
+    <div id="lgJoined" hidden>
+      <!-- One card per group. A machine can be in several, and the order is
+           the order it takes work in -- so the list is not decoration, it is
+           the setting. -->
+      <div id="lgList"></div>
+      <p class="muted" id="lgOrder" hidden style="font-size:.9em;margin:8px 0 0"></p>
+      <div class="row" style="display:flex;gap:8px;margin:10px 0">
+        <input id="lgTicket2" placeholder="Paste another ticket to join a second group" style="flex:1">
+        <button id="lgJoin2" class="small">Join</button>
+      </div>
+      <textarea id="lgInviteOut" hidden readonly rows="3"
+                style="width:100%;font-family:monospace;font-size:.85em"></textarea>
+      <div id="lgInviteNote" class="muted" hidden style="font-size:.9em"></div>
+      <div id="lgChecks"></div>
+      <div id="lgFw" hidden style="margin:6px 0">
+        <button id="lgFwBtn" class="small">Open the firewall</button>
+        <span class="muted" id="lgFwNote" style="font-size:.9em;margin-left:8px"></span>
+      </div>
+
+      <!-- Giving the group something to do. Everything above this line is
+           carriage: without it the panel could set a group up completely and
+           then had no way to put a single job in. -->
+      <div id="lgWork" hidden style="border-top:1px solid var(--line,#333);margin-top:12px;padding-top:10px">
+        <strong>Send work to the group</strong>
+        <div class="row" style="display:flex;gap:8px;margin:8px 0">
+          <select id="lgModel" style="flex:0 0 auto"></select>
+          <input id="lgPrompt" placeholder="What should it make?" style="flex:1">
+          <button id="lgSend" class="small">Send</button>
+        </div>
+        <p class="muted" id="lgWorkNote" style="font-size:.9em;margin:0"></p>
+        <div id="lgJobs" style="margin-top:8px"></div>
+      </div>
+    </div>
+    <div id="lgErr" class="err"></div>
+  </section>
+
+  <section>
+    <h1>Network groups</h1>
+    <p class="muted" style="margin-top:0">
+      Different thing from the above: these live on NAL NET, need your account,
+      and are billed. Which of them &mdash; and whether the open pools &mdash; this
+      card works for is chosen under &ldquo;Where my card works&rdquo;. A network
+      group is extra: someone you know sends you one line, and their jobs become
+      visible to you &mdash; and to nobody outside the group.
+    </p>
+    <h2 style="font-size:1em;margin:14px 0 4px">Your machines</h2>
+    <p class="muted" style="margin:0 0 8px;font-size:.9em">
+      Every machine signed in with this account, as the hub sees it &mdash; not
+      just this one. &ldquo;On, taking no work&rdquo; is a real state and the
+      one worth reading: the process is running and the hub is skipping it.
+    </p>
+    <div id="fleet" class="muted">Sign in to see your machines.</div>
+    <div id="fleetStats" class="muted" style="margin-top:8px"></div>
+    <h2 style="font-size:1em;margin:14px 0 4px">Groups</h2>
+    <div class="row" style="display:flex;gap:8px;margin:10px 0">
+      <input id="inviteBox" placeholder="Paste the invite you were sent" style="flex:1">
+      <button id="btnJoin" class="small">Join</button>
+    </div>
+    <div id="groupErr" class="err"></div>
+    <div id="groups" class="muted">Sign in to see your groups.</div>
+  </section>
+
+  <section id="ramCard" hidden>
+    <h1>System memory</h1>
+    <p class="muted" style="margin-top:0">
+      A model can fit in your graphics card and still crawl, because what does
+      not fit in VRAM is held in ordinary system RAM. When there is not enough
+      of that, a render that should take two minutes takes twenty-six &mdash;
+      the job still finishes, so nothing anywhere reports a problem.
+    </p>
+    <div id="ramState" class="muted">Checking&hellip;</div>
+    <div class="row" style="display:flex;align-items:center;gap:8px;margin-top:10px">
+      <label style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="ramAnyway"> Advertise them anyway
+      </label>
+    </div>
+    <div id="ramErr" class="err"></div>
+  </section>
+
+  <section id="profileCard">
+    <h1>Memory profile</h1>
+    <p class="muted" style="margin-top:0">
+      How the engine moves a model between your graphics card and system RAM.
+      It is chosen from this machine's memory automatically, and that is
+      normally right. Change it if the engine runs out of memory, or if you
+      know something the measurement cannot see &mdash; a second program
+      already using the card, or a laptop that throttles on battery.
+    </p>
+    <div id="profileState" class="muted">Checking&hellip;</div>
+    <div class="row" style="display:flex;align-items:center;gap:8px;margin-top:10px">
+      <select id="profileSel"></select>
+    </div>
+    <div id="profileHelp" class="muted" style="margin-top:6px"></div>
+    <div id="profileNote" class="muted" style="margin-top:6px"></div>
+    <div id="profileErr" class="err"></div>
+  </section>
+
+  <section id="autostartCard">
+    <!-- Both the heading and the paragraph are rewritten by renderAutostart:
+         the mechanism is a scheduled task on Windows and a systemd user unit on
+         Linux, and naming the wrong one is how a user goes looking in the wrong
+         place when it does not work. These are the Windows wording, which is
+         also the safe thing to show for the half-second before the first poll
+         lands -- most workers are Windows. -->
+    <h1 id="autostartTitle">Start with Windows</h1>
+    <p class="muted" style="margin-top:0" id="autostartWhy">
+      Right now the worker only runs while this window is open &mdash; close it,
+      log out, or drop the remote session and your GPU leaves the network.
+      This registers a scheduled task that opens the panel when you sign in to
+      Windows and brings it back if it crashes.
+    </p>
+    <div class="row" style="display:flex;gap:8px;align-items:center;margin:10px 0">
+      <label style="display:flex;align-items:center;gap:8px">
+        <input type="checkbox" id="autoEarn" checked> Start earning automatically
+      </label>
+      <div class="spacer" style="flex:1"></div>
+      <button id="btnAutoOn" class="small">Turn on</button>
+      <button id="btnAutoOff" class="small" hidden>Turn off</button>
+    </div>
+    <div id="autoState" class="muted">Checking&hellip;</div>
+    <!-- The linger caveat. Not an error and not hidden: on Linux a user unit
+         that is installed, enabled and completely correct still does not come
+         back after a reboot unless the user lingers, and enabling that needs a
+         privilege this panel deliberately does not take. Everything else on the
+         box says "on", so this line is the only place the difference is
+         visible. -->
+    <div id="autoLinger" class="muted" style="margin-top:8px" hidden></div>
+    <div id="autoErr" class="err"></div>
+  </section>
+
+  <section>
+    <h1>Activity</h1>
+    <pre id="log">Starting…</pre>
+    <div class="foot">
+      This window only controls the worker on this PC. Closing it does not stop a running worker —
+      use <b>Stop</b> for that.
+    </div>
+  </section>
+
+  <!-- The engine's licence asks for credit when an output made with it is sold,
+       and until now the panel never named it anywhere a user would look. -->
+  <p class="credit">
+    Video generation by <b>WanGP</b> (Wan2GP), under the WanGP Community License 2.0 &mdash;
+    please credit it if you sell what this worker makes for you.<br>
+    <a href="/licenses" target="_blank" rel="noopener">Licences and notices</a>
+  </p>
+</div>
+
+<dialog id="loginDlg">
+  <form method="dialog" id="loginForm">
+    <h2>Sign in</h2>
+    <p class="sub">Use the same NAL account you use on the website.</p>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <div class="err" id="loginErr"></div>
+    <div class="row">
+      <button value="cancel" type="button" id="loginCancel">Cancel</button>
+      <button class="primary" id="loginGo" type="submit">Sign in</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let logAfter = 0;
+let state = null;
+let busy = false;
+
+async function api(path, body) {
+  const opt = body === undefined
+    ? {}
+    : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+  const r = await fetch(path, opt);
+  return { status: r.status, data: await r.json().catch(() => ({})) };
+}
+
+function setPill(cls, text) {
+  const el = $("status");
+  el.className = "pill " + cls;
+  el.lastElementChild.textContent = text;
+}
+
+function fmtUptime(s) {
+  if (!s) return "";
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
+  return h ? ` · ${h}h ${m}m` : ` · ${m}m`;
+}
+
+function render(s) {
+  state = s;
+
+  // --- cards -------------------------------------------------------------
+  const gpu = s.gpu || {};
+  $("gpuName").textContent = gpu.present ? gpu.name : "No NVIDIA GPU";
+  $("gpuVram").textContent = gpu.present ? (gpu.vram || "—") : "—";
+  $("gpuDriver").textContent = gpu.present ? (gpu.driver || "—") : (gpu.reason || "—");
+
+  const acc = s.account || {};
+  $("accEmail").textContent = acc.logged_in ? acc.email : "Not signed in";
+  $("accWorker").textContent = acc.worker_name || (acc.logged_in ? "auto" : "—");
+  $("accHub").textContent = acc.hub_url ? acc.hub_url.replace(/^https?:\/\//, "") : "—";
+  $("btnAccount").textContent = acc.logged_in ? "Sign out" : "Sign in";
+
+  const met = s.metrics || {};
+  $("mJobs").textContent = met.available ? (met.jobs_completed ?? 0) : "—";
+  $("mFailed").textContent = met.available ? (met.jobs_failed ?? 0) : "—";
+  $("mRep").textContent = met.available && met.reputation_score != null
+    ? Number(met.reputation_score).toFixed(2) : "—";
+
+  const md = (s.models && s.models.summary) || {};
+  $("mdlCount").textContent = md.total != null ? `${md.installed ?? 0} / ${md.total}` : "—";
+  $("mdlReq").textContent = md.required_total != null
+    ? `${md.required_installed ?? 0} / ${md.required_total}` : "—";
+  // The panel used to label the manifest's declared total "On disk" -- 12.7 GB
+  // next to a directory holding 40.35 GB. They are different questions: one is
+  // what the catalogue says these models weigh, the other is what the engine
+  // actually pulled down, tokenizers, VAEs and alternate quantisations
+  // included. Showing both is what makes the gap explicable instead of
+  // suspicious.
+  $("mdlSize").textContent = md.on_disk_size || md.installed_size || "—";
+  $("mdlDeclared").textContent = md.declared_size || md.installed_size || "—";
+  const trees = md.measured_trees || [];
+  $("mdlSize").title = trees.length
+    ? "Measured: " + trees.join(String.fromCharCode(10))
+    : "No model directory found to measure";
+
+  const dl = s.download || {};
+  $("dlBar").hidden = !dl.active;
+  if (dl.active) $("dlBar").firstElementChild.style.width = (dl.percent || 0) + "%";
+
+  // --- models table ------------------------------------------------------
+  const rows = (s.models && s.models.items) || [];
+  const tb = $("models");
+  if (!rows.length) {
+    tb.innerHTML = `<tr><td colspan="5" class="muted">${
+      (s.models && s.models.error) || "No models listed."}</td></tr>`;
+  } else {
+    tb.innerHTML = rows.map((m) => {
+      const tag = m.status === "ok"
+        ? '<span class="tag ok">ready</span>'
+        : m.status === "partial"
+          ? '<span class="tag part">partial</span>'
+          : '<span class="tag no">not downloaded</span>';
+      const action = m.status === "ok"
+        ? ""
+        : `<button class="small" data-dl="${m.id}"${busy ? " disabled" : ""}>Download</button>`;
+      return `<tr>
+        <td><b>${esc(m.name)}</b>${m.required ? '<span class="req">REQUIRED</span>' : ""}
+            <div class="muted" style="font-size:12.5px">${esc(m.description || "")}</div></td>
+        <td class="muted">${esc(m.category || "")}</td>
+        <td class="num">${esc(m.size || "")}</td>
+        <td>${tag}</td>
+        <td style="text-align:right">${action}</td>
+      </tr>`;
+    }).join("");
+    tb.querySelectorAll("[data-dl]").forEach((b) => {
+      b.onclick = () => act("/api/models/download", { model_id: b.dataset.dl });
+    });
+  }
+
+  // --- hero: one obvious next step --------------------------------------
+  const task = s.task || {};
+  busy = !!task.running || !!dl.active;
+  const main = $("btnMain"), stop = $("btnStop");
+  const dr = s.drain || {}, draining = !!dr.mode;
+  stop.hidden = !(task.running && task.kind === "worker");
+  // "Finish and stop" only makes sense while there is something to finish, and
+  // only until it has been asked for: a second press would do nothing and
+  // would read as the first one not having worked.
+  $("btnDrain").hidden = !(task.running && task.kind === "worker") || draining;
+  // Withdrawing is offered for a pause, which leaves a worker running, and not
+  // for a cold shutdown, which does not.
+  $("btnResume").hidden = !(draining && dr.mode === "pause");
+
+  const restarting = !!(s.restart && s.restart.pending);
+  if (restarting || dr.purpose === "restart") $("btnResume").hidden = true;
+  if (restarting && s.earning) {
+    setPill("busy", "Applying settings" + fmtUptime(task.uptime));
+    hero("Applying your new settings",
+         "They will apply after the current job finishes: no new jobs are taken meanwhile, "
+         + "then the worker restarts (at most 10 minutes).");
+    main.hidden = true;
+  } else if (draining && s.earning) {
+    setPill("busy", (dr.mode === "stop" ? "Stopping" : "Paused") + fmtUptime(task.uptime));
+    hero(dr.mode === "stop" ? "Finishing up, then stopping" : "Not taking new work",
+         "No new jobs will be accepted. Anything already running will finish first"
+         + (dr.mode === "stop" ? ", and then this worker will close." : "."));
+    main.hidden = true;
+  } else if (s.earning) {
+    setPill("on", "Earning" + fmtUptime(task.uptime));
+    hero("You are on the network", autostartOn
+      ? "Your GPU is waiting for jobs. It will rejoin on its own when " + autostartWhen + "."
+      : "Your GPU is waiting for jobs. Leave this running to keep earning.");
+    main.hidden = true;
+  } else if (task.running) {
+    setPill("busy", task.kind === "install" ? "Installing" : "Working");
+    hero(task.kind === "install" ? "Setting up the engine" : "Working…",
+         "This can take a while. Progress is in the activity log below.");
+    main.hidden = false; main.disabled = true; main.textContent = "Please wait";
+  } else if (dl.active) {
+    setPill("busy", "Downloading");
+    hero("Downloading a model", "Large files — this can take a while on a slow connection.");
+    main.hidden = false; main.disabled = true; main.textContent = "Please wait";
+  } else if (!gpu.present) {
+    setPill("off", "No GPU");
+    hero("No NVIDIA GPU detected", gpu.reason || "Install an NVIDIA driver, then reopen this window.");
+    main.hidden = false; main.disabled = true; main.textContent = "Start earning";
+  } else if (!acc.logged_in) {
+    setPill("off", "Not signed in");
+    hero("Sign in to your NAL account", "Your worker earns credits into that account.");
+    main.hidden = false; main.disabled = false; main.textContent = "Sign in";
+    main.onclick = openLogin;
+  } else if (!(s.engine && s.engine.installed)) {
+    setPill("off", "Not installed");
+    hero("Install the engine", "One-time setup of the inference engine on this PC.");
+    main.hidden = false; main.disabled = false; main.textContent = "Install";
+    main.onclick = () => act("/api/install");
+  } else if ((md.required_installed ?? 0) < (md.required_total ?? 0)) {
+    setPill("off", "Models missing");
+    hero("Download the required model", "One download, then you can start earning.");
+    main.hidden = false; main.disabled = false; main.textContent = "Download required";
+    main.onclick = () => act("/api/models/download", { model_id: "required" });
+  } else if (md.video_fit && md.video_fit.known && !md.video_fit.fits_any) {
+    // A real card that clears no video model's floor. It reached this branch
+    // as "Ready to earn — Everything is set up", then polled and won no video
+    // job, forever, with nothing anywhere explaining why. It can still serve
+    // image, LLM and embedding work, so this is a caveat and not a refusal.
+    setPill("off", "Ready");
+    hero("Ready to earn — image and text only",
+         "This GPU has " + md.video_fit.vram_gb + " GB of VRAM and video models need at least "
+         + md.video_fit.min_required_gb + " GB, so this PC will not be offered video jobs. "
+         + "Image, LLM and embedding jobs still work.");
+    main.hidden = false; main.disabled = false; main.textContent = "Start earning";
+    main.onclick = () => act("/api/worker/start");
+  } else {
+    setPill("off", "Ready");
+    hero("Ready to earn", "Everything is set up. Join the network whenever you like.");
+    main.hidden = false; main.disabled = false; main.textContent = "Start earning";
+    main.onclick = () => act("/api/worker/start");
+  }
+}
+
+function hero(title, text) { $("heroTitle").textContent = title; $("heroText").textContent = text; }
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+async function act(path, body) {
+  $("btnMain").disabled = true;
+  const r = await api(path, body || {});
+  if (r.data && r.data.ok === false && r.data.error) alert(r.data.error);
+  await tick();
+}
+
+$("btnStop").onclick = async () => {
+  // Named "Stop now" since it grew a polite sibling, and it asks first. It
+  // kills the process group, so a render several minutes in dies with it and
+  // the consumer waits out the whole claim window for a job that is gone.
+  if (state && state.earning &&
+      !confirm("Stop immediately?\n\nAny job running right now will be killed and "
+             + "the person waiting for it loses their turn. Use \u201cFinish and stop\u201d "
+             + "to let it complete first.")) return;
+  $("btnStop").disabled = true;
+  await api("/api/worker/stop", {});
+  $("btnStop").disabled = false;
+  await tick();
+};
+
+$("btnDrain").onclick = async () => {
+  $("btnDrain").disabled = true;
+  const r = await api("/api/worker/drain", { mode: "stop" });
+  if (r.data && r.data.ok === false && r.data.error) alert(r.data.error);
+  $("btnDrain").disabled = false;
+  await tick();
+};
+
+$("btnResume").onclick = async () => {
+  $("btnResume").disabled = true;
+  await api("/api/worker/drain", {}, "DELETE");
+  $("btnResume").disabled = false;
+  await tick();
+};
+
+$("btnAccount").onclick = async () => {
+  if (state && state.account && state.account.logged_in) {
+    if (!confirm("Sign out of this worker?")) return;
+    await api("/api/logout", {});
+    await tick();
+  } else {
+    openLogin();
+  }
+};
+
+function openLogin() { $("loginErr").textContent = ""; $("loginDlg").showModal(); }
+$("loginCancel").onclick = () => $("loginDlg").close();
+
+$("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("loginGo");
+  btn.disabled = true; btn.textContent = "Signing in…";
+  const r = await api("/api/login", { email: $("email").value, password: $("password").value });
+  btn.disabled = false; btn.textContent = "Sign in";
+  if (r.data && r.data.ok) {
+    $("password").value = "";
+    $("loginDlg").close();
+    await tick();
+  } else {
+    $("loginErr").textContent = (r.data && r.data.error) || "Sign-in failed";
+  }
+});
+
+async function pollLog() {
+  try {
+    const r = await fetch("/api/log?after=" + logAfter);
+    const d = await r.json();
+    if (d.lines && d.lines.length) {
+      const el = $("log");
+      const stuck = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
+      if (logAfter === 0) el.textContent = "";
+      el.textContent += d.lines.join("\n") + "\n";
+      logAfter = d.after;
+      if (stuck) el.scrollTop = el.scrollHeight;
+    }
+  } catch (_) { /* the page keeps working while the backend restarts */ }
+}
+
+// -- trusted groups ---------------------------------------------------------
+// Joining takes effect on the worker's very next poll: the hub re-reads this
+// owner's memberships every time it is asked for work, so there is nothing to
+// restart and nothing to configure here.
+let groupsLoaded = false;
+
+// --- system memory --------------------------------------------------------
+// A soft gate, on purpose. An under-provisioned worker is slow, not wrong, and
+// only its owner can decide whether slow is acceptable -- so this holds the
+// models back by default, says exactly which ones and why, and leaves the
+// override one click away. The hub is not involved and never refuses a worker.
+function renderRam(d) {
+  const card = $("ramCard"), state = $("ramState"), err = $("ramErr");
+  err.textContent = d.error || "";
+  if (!d.ram_gb) { card.hidden = true; return; }
+  card.hidden = false;
+  $("ramAnyway").checked = !!d.advertise_anyway;
+  const short = d.underpowered || [];
+  if (!short.length) {
+    $("ramAnyway").parentElement.parentElement.hidden = true;
+    state.textContent = d.checked
+      ? d.ram_gb + " GB \u2014 enough for every model in the catalogue."
+      : d.ram_gb + " GB. The model catalogue could not be checked.";
+    return;
+  }
+  $("ramAnyway").parentElement.parentElement.hidden = false;
+  const list = short.map((m) => esc(m.slug) + " (wants " + m.min_ram_gb + " GB)").join(", ");
+  state.innerHTML = d.ram_gb + " GB. " + (d.advertise_anyway
+    ? "Advertising " + list + " anyway \u2014 expect these to be slow."
+    : "Not advertising " + list + ", so nobody sends you a job this machine would crawl through.")
+    + " A lighter memory profile below is the other lever on this.";
+}
+
+async function loadRam() {
+  try {
+    const r = await fetch("/api/ram");
+    renderRam(await r.json());
+  } catch (e) {
+    $("ramState").textContent = "Could not check system memory.";
+  }
+}
+
+// --- memory profile -------------------------------------------------------
+// Deliberately never hidden, even when the memory cannot be read. `renderRam`
+// hides itself in that case, which is fine for a recommendation; here it would
+// be exactly backwards, because a machine we cannot measure is the one whose
+// owner most needs to set this by hand.
+function renderProfile(d) {
+  const sel = $("profileSel");
+  const auto = d.choices.find((c) => c.value === d.auto);
+  sel.innerHTML = [
+    '<option value="">Automatic \u2014 ' + esc(d.auto) +
+      (auto ? " (" + esc(auto.label) + ")" : "") + "</option>",
+  ].concat(d.choices.map((c) =>
+    '<option value="' + esc(c.value) + '">' + esc(c.value) + " \u2014 " + esc(c.label) +
+      (c.heavier_than_auto ? " \u2014 needs more memory than this machine has" : "") +
+      "</option>"
+  )).join("");
+  sel.value = d.saved || "";
+  sel.disabled = !!d.env_locked;
+
+  $("profileState").textContent = d.ram_gb
+    ? d.ram_gb + " GB RAM, " + d.vram_gb + " GB graphics memory \u2014 running profile " +
+      d.effective + " (" + d.source_text + ")."
+    : "This machine's memory could not be read, so the automatic choice is a guess. " +
+      "Running profile " + d.effective + " (" + d.source_text + ").";
+
+  // The effective profile, not the saved one: when an environment pin is in
+  // force the saved value is inert, and describing it would explain a
+  // setting the machine is not using.
+  const picked = d.choices.find((c) => c.value === d.effective);
+  $("profileHelp").textContent = picked ? picked.help : "";
+
+  const notes = [];
+  if (d.env_locked) {
+    notes.push("Set by NAL_WAN2GP_PROFILE in this machine's environment, which " +
+      "wins over this panel. Clear that variable to choose here.");
+  }
+  if (picked && picked.heavier_than_auto) {
+    notes.push("This asks for more memory than this machine measured. If the " +
+      "engine cannot load a model it will fail the jobs it accepts, so watch " +
+      "the log the first time it runs.");
+  }
+  if (d.restart_needed) {
+    notes.push("The worker is running. The profile is read when the engine " +
+      "starts, so this applies the next time it starts \u2014 including an " +
+      "automatic restart after a crash.");
+  }
+  $("profileNote").textContent = notes.join(" ");
+}
+
+async function loadProfile() {
+  try {
+    renderProfile(await (await fetch("/api/profile")).json());
+  } catch (e) {
+    $("profileState").textContent = "Could not read the memory profile.";
+  }
+}
+
+$("profileSel").onchange = async () => {
+  const sel = $("profileSel");
+  sel.disabled = true;
+  $("profileErr").textContent = "";
+  const r = await api("/api/profile", { memory_profile: sel.value });
+  sel.disabled = false;
+  if (r.data && r.data.choices) renderProfile(r.data);
+  else {
+    $("profileErr").textContent = (r.data && r.data.error) || "Could not save that.";
+    loadProfile();
+  }
+};
+
+$("ramAnyway").onchange = async () => {
+  $("ramAnyway").disabled = true;
+  const r = await api("/api/ram", { advertise_anyway: $("ramAnyway").checked });
+  $("ramAnyway").disabled = false;
+  if (r.data) renderRam(r.data);
+};
+
+// --- start with Windows ---------------------------------------------------
+// The failure this fixes is mundane and total: the panel is the parent of the
+// engine and the agent, so the window closing takes the worker with it. Until
+// the box comes back on its own, "supply" means "somebody is sitting there".
+let autostartOn = false;
+// What the hero line downstairs is allowed to promise. Set from the status
+// payload, because the answer differs by platform and, on Linux, by whether the
+// user lingers — "when you sign in to Windows" on a headless Linux box is three
+// kinds of wrong at once. Defaults to the vaguest true thing for the moment
+// before the first poll lands.
+let autostartWhen = "this computer starts";
+
+function renderAutostart(d) {
+  const state = $("autoState"), err = $("autoErr"), linger = $("autoLinger");
+  err.textContent = "";
+  linger.hidden = true;
+  if (!d.supported) {
+    $("autostartCard").hidden = true;
+    return;
+  }
+  $("autostartCard").hidden = false;
+
+  // Name the actual mechanism. Someone who wants to check it by hand, or undo
+  // it without this panel, needs to know whether to open Task Scheduler or run
+  // `systemctl --user status nal-worker`.
+  const sd = d.platform === "systemd";
+  $("autostartTitle").textContent = sd ? "Start with this computer" : "Start with Windows";
+  $("autostartWhy").textContent = sd
+    ? "Right now the worker only runs while this panel runs — close the terminal or "
+      + "drop the SSH session and your GPU leaves the network. This installs a systemd "
+      + "user service (in your own home directory, no root) that starts the panel with "
+      + "your session and brings it back if it crashes."
+    : "Right now the worker only runs while this window is open — close it, log out, or "
+      + "drop the remote session and your GPU leaves the network. This registers a "
+      + "scheduled task that opens the panel when you sign in to Windows and brings it "
+      + "back if it crashes.";
+
+  autostartOn = !!d.installed;
+  $("btnAutoOn").hidden = autostartOn;
+  $("btnAutoOff").hidden = !autostartOn;
+  $("autoEarn").disabled = autostartOn;
+
+  // On Linux the honest answer has two levels: a user unit starts at *login*
+  // unless the user is lingering, in which case it starts at boot. Saying
+  // "starts with the machine" when only the first is true is the exact lie this
+  // card exists to avoid.
+  const when = sd
+    ? (d.starts_at_boot === true ? "this computer starts" : "you log in")
+    : "you sign in to Windows";
+  autostartWhen = when;
+
+  // "On" and "on, but it starts a different folder" are not the same state, and
+  // the second one looks exactly like the first until the day the worker does
+  // not come up and nothing anywhere says why.
+  state.textContent = d.stale
+    ? "On, but pointing at another copy of the worker"
+    : autostartOn
+      ? "On — the panel starts when " + when + (d.state ? " (" + d.state + ")" : "")
+      : "Off — the worker stops when this window closes";
+
+  // Shown installed or not: it decides what the button is about to promise, so
+  // burying it until after the click means the only way to learn the caveat is
+  // to have already taken the option.
+  if (sd && d.linger_note) {
+    linger.hidden = false;
+    linger.textContent = d.linger_note;
+  }
+
+  if (d.error) err.textContent = d.error;
+}
+
+async function loadAutostart() {
+  try {
+    const r = await fetch("/api/autostart");
+    renderAutostart(await r.json());
+  } catch (e) {
+    $("autoState").textContent = "Could not read the autostart state.";
+  }
+}
+
+$("btnAutoOn").onclick = async () => {
+  $("btnAutoOn").disabled = true;
+  const r = await api("/api/autostart", { start_worker: $("autoEarn").checked });
+  $("btnAutoOn").disabled = false;
+  if (r.data && r.data.ok === false) $("autoErr").textContent = r.data.error || "Could not turn it on.";
+  await loadAutostart();
+loadRam();
+loadProfile();
+};
+
+$("btnAutoOff").onclick = async () => {
+  $("btnAutoOff").disabled = true;
+  try {
+    const r = await fetch("/api/autostart", { method: "DELETE" });
+    const d = await r.json();
+    if (d.ok === false) $("autoErr").textContent = d.error || "Could not turn it off.";
+  } catch (e) {
+    $("autoErr").textContent = String(e.message || e);
+  }
+  $("btnAutoOff").disabled = false;
+  await loadAutostart();
+};
+
+function renderGroups(payload) {
+  const el = $("groups");
+  if (!payload.ok) {
+    el.className = "muted";
+    el.textContent = payload.error || "Sign in to see your groups.";
+    return;
+  }
+  el.className = "";
+  const pools = payload.pools.map((p) =>
+    '<span class="pill on" style="margin-right:6px"><span>' + esc(p) + " pool</span></span>"
+  ).join("");
+  const groups = (payload.groups || []).map((g) =>
+    '<div style="display:flex;align-items:center;gap:8px;margin-top:8px">' +
+      "<strong>" + esc(g.name) + "</strong>" +
+      '<span class="muted">' + esc(g.workspace_id) + "</span>" +
+      '<span style="flex:1"></span>' +
+      '<button class="small" data-leave="' + esc(g.workspace_id) + '">Leave</button>' +
+    "</div>"
+  ).join("");
+  el.innerHTML =
+    '<div style="margin-bottom:6px">' + pools + "</div>" +
+    (groups || '<div class="muted">You have not joined any group yet.</div>');
+}
+
+function renderFleet(payload) {
+  const el = $("fleet");
+  if (!payload || !payload.ok) {
+    el.className = "muted";
+    // A hub one version behind has no such route. That is worth a line, not a
+    // red error: everything else on this page still works.
+    el.textContent = (payload && payload.error) || "The hub did not report your machines.";
+    return;
+  }
+  el.className = "";
+  const workers = (payload.data && payload.data.workers) || [];
+  if (!workers.length) {
+    el.className = "muted";
+    el.textContent = "No machine of yours is registered with the hub yet.";
+    return;
+  }
+  el.innerHTML = workers.map((w) => {
+    // Three states, not two. The middle one -- running and saying so, and
+    // skipped by the dispatcher anyway -- is the whole reason this exists.
+    let dot, status, cls;
+    if (w.in_flight > 0) {
+      dot = "●"; cls = "on";
+      status = "working on " + w.in_flight + (w.in_flight === 1 ? " job" : " jobs");
+    } else if (w.online) {
+      dot = "○"; cls = "on";
+      status = "on, waiting for work";
+    } else if (w.heartbeating) {
+      dot = "●"; cls = "busy";
+      status = w.not_ready_reason
+        ? "on, but taking no work: " + w.not_ready_reason
+        : (w.withheld ? "on, but held back for now" : "on, but taking no work");
+    } else {
+      dot = "◌"; cls = "off";
+      status = "off";
+    }
+    const t = w.telemetry;
+    // Absent, never zero. A machine with no NVIDIA driver shows no GPU line at
+    // all, because a 0% here reads as "idle" and the hub treats a measured 0%
+    // across a long render as a bill for work the card did not do.
+    let load = "";
+    if (t && t.gpu_utilization_pct !== null && t.gpu_utilization_pct !== undefined) {
+      load = " &middot; GPU " + Math.round(t.gpu_utilization_pct) + "%";
+      if (t.vram_used_mb && t.vram_total_mb) {
+        load += " &middot; " + Math.round(t.vram_used_mb / 1024) + "/" +
+                Math.round(t.vram_total_mb / 1024) + " GB";
+      }
+      if (t.stale) { load += " (last seen a while ago)"; }
+    }
+    const held = t && t.loaded_models && t.loaded_models.length
+      ? '<div class="muted" style="font-size:.85em">holding ' + esc(t.loaded_models.join(", ")) + "</div>"
+      : "";
+    const done = (w.jobs_completed || w.jobs_failed)
+      ? '<div class="muted" style="font-size:.85em">' + (w.jobs_completed || 0) + " done, " +
+        (w.jobs_failed || 0) + " failed</div>"
+      : "";
+    // A fourth question, and the one this panel exists to answer: will any of
+    // that turn into money? A machine can be on, heartbeating, ready and
+    // finishing jobs and still earn nothing forever. Both reasons were logged
+    // at debug level on the hub -- that is, nowhere -- so the only observable
+    // was a number that never moved.
+    //
+    // Rendered only when the answer is NO. "Payable: yes" on every card is
+    // noise on the normal case, and the point here is the abnormal one.
+    // `payable === false` rather than `!w.payable`: an older hub sends neither
+    // field, and "the hub did not say" must not be drawn as "you are not
+    // getting paid".
+    const WHY = {
+      payout_disabled: "payouts are switched off on the hub",
+      no_stake: "this machine has posted no stake",
+    };
+    const pay = w.payable === false
+      ? '<div class="muted" style="font-size:.85em">not earning: ' +
+        esc(WHY[w.payout_blocked_reason] || w.payout_blocked_reason || "the hub did not say why") +
+        "</div>"
+      : "";
+    return '<div style="margin-top:10px">' +
+      '<div><span class="pill ' + cls + '"><span>' + dot + "</span></span> <strong>" +
+        esc(w.gpu_model || w.id) + "</strong></div>" +
+      '<div class="muted" style="font-size:.9em">' + esc(status) + load + "</div>" +
+      held + done + pay +
+    "</div>";
+  }).join("");
+}
+
+function renderFleetStats(payload) {
+  const el = $("fleetStats");
+  if (!payload || !payload.ok || !payload.data) { el.textContent = ""; return; }
+  const d = payload.data;
+  const w = (d.windows && d.windows.last_24h) || null;
+  const week = (d.windows && d.windows.last_7d) || null;
+  if (!w) { el.textContent = ""; return; }
+  // Three decimals, trailing zero trimmed. The hub floors a worker's share in
+  // tenths of a cent, so a chat turn owes $0.008 -- and `toFixed(2)` renders
+  // the day's earnings on a text-only machine as "$0.00 escrowed", which is
+  // the exact false report this whole payout fix was about. $0.80 still shows
+  // as $0.80, not $0.800.
+  const money = (v) =>
+    (v > 0 ? " &middot; $" + v.toFixed(3).replace(/0$/, "") + " escrowed" : "");
+  el.innerHTML =
+    "<div>Last 24 hours: " + (w.completed || 0) + " done" + money(w.escrowed || 0) + "</div>" +
+    (week ? "<div>This week: " + (week.completed || 0) + " done" + money(week.escrowed || 0) + "</div>" : "") +
+    '<div style="font-size:.85em">Escrowed is what the hub owed on completion. ' +
+    "Your balance settles separately.</div>";
+}
+
+async function loadFleet() {
+  // Two calls because they cost differently on the hub: the list is cheap and
+  // the windowed totals are the only queries that touch the jobs table. Both
+  // are allowed to fail without taking the page with them.
+  try { renderFleet((await api("/api/fleet")).data); } catch (e) { /* hub down */ }
+  try { renderFleetStats((await api("/api/fleet/stats")).data); } catch (e) { /* hub down */ }
+}
+
+async function loadGroups() {
+  try {
+    const r = await api("/api/workspaces");
+    renderGroups(r.data);
+    groupsLoaded = true;
+    loadFleet();
+  } catch (e) {
+    /* the panel keeps working while the hub is unreachable */
+  }
+}
+
+$("btnJoin").addEventListener("click", async () => {
+  const box = $("inviteBox");
+  const err = $("groupErr");
+  err.textContent = "";
+  const invite = box.value.trim();
+  if (!invite) { err.textContent = "Paste the invite you were sent."; return; }
+  const r = await api("/api/workspaces/join", { invite: invite });
+  if (!r.data.ok) { err.textContent = r.data.error || "Could not join."; return; }
+  box.value = "";
+  await loadGroups();
+});
+
+$("groups").addEventListener("click", async (ev) => {
+  const btn = ev.target.closest("button[data-leave]");
+  if (!btn) return;
+  const r = await api("/api/workspaces/leave", { workspace_id: btn.dataset.leave });
+  if (!r.data.ok) { $("groupErr").textContent = r.data.error || "Could not leave."; return; }
+  await loadGroups();
+});
+
+// ---- local groups --------------------------------------------------------
+// Kept apart from the /api/workspaces code above on purpose: same word, two
+// unrelated systems. These calls never touch a NAL service.
+
+function lgErr(msg) { $("lgErr").textContent = msg || ""; }
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"]/g,
+    c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+
+// A group name and a ticket both arrive from another person. Everything below
+// goes through esc() before it reaches innerHTML -- naming your group
+// `<img onerror=...>` must be a silly name, not script in the panel.
+function lgCard(g) {
+  const id = esc(g.gid);
+  if (g.expired) {
+    // An expired ticket must not look like "no group": the user set this up
+    // and needs to know it lapsed, not that it disappeared.
+    return '<div class="lgcard" data-gid="' + id + '">'
+      + '<div><strong>' + esc(g.name || "your group") + '</strong> &mdash; ticket expired</div>'
+      + '<div class="muted" style="font-size:.9em">ask the founder for a new ticket</div>'
+      + '<div class="row" style="display:flex;gap:8px;margin:6px 0">'
+      + '<button class="small" data-act="leave">Leave</button></div></div>';
+  }
+
+  // "Machines" answers the question people actually have -- is my other PC
+  // working? -- which the discovered-peer list cannot: it never includes this
+  // machine, and a member that only executes jobs never announces itself.
+  const mem = g.members || [];
+  const machines = g.serving
+    ? (mem.length
+        ? mem.map(m => m.addr + " (" + (m.idle < 30 ? "active" : Math.round(m.idle) + "s idle") + ")").join(", ")
+        : "none connected yet")
+    : "queue is on another machine";
+  const peers = (g.peers_seen && g.peers_seen.length)
+    ? g.peers_seen.map(p => p.endpoint).join(", ")
+    : (g.serving ? "this machine only" : "not looking (queue is elsewhere)");
+  const q = g.queue || {};
+  const parts = Object.keys(q).map(k => q[k] + " " + k);
+  const queue = g.serving ? (parts.join(", ") || "empty") : "held elsewhere";
+  const relays = (g.relays && g.relays.length)
+    ? '<div class="kv"><dt>Reachable via</dt><dd>' + esc(g.relays.join(", ")) + "</dd></div>" : "";
+  // The founder's signed choice, identical for every member -- worth showing
+  // because it is the one property of a group nobody can change afterwards.
+  const found = g.discovery === "lan" ? "on this network only"
+    : g.discovery === "nal" ? "through NAL's meeting point"
+    : (g.rendezvous && g.rendezvous.length) ? "through " + g.rendezvous.join(", ")
+    : "through a meeting point";
+  const finding = '<div class="kv"><dt>Finds each other</dt><dd>' + esc(found) + "</dd></div>";
+
+  // Only a founder gets this: only a founder key can sign a revocation, so
+  // for anybody else it would be a list of buttons that always fail. Expired
+  // and already-revoked rows stay visible -- "I took that one back" is the
+  // thing somebody comes here to confirm.
+  const inv = g.invites || [];
+  const invRow = (i) => {
+    const when = new Date((i.at || 0) * 1000).toLocaleDateString();
+    const state = i.state === "live" ? i.hours_left + "h left" : i.state;
+    const take = i.state === "live"
+      ? ' <button class="small" data-revoke="' + esc(i.jti) + '">Take back</button>' : "";
+    // The label, when there is one, is the only part of this row a human
+    // recognises -- an id says which credential, a name says which machine.
+    const who = i.subject
+      ? '<strong style="flex:0 0 8em">' + esc(i.subject) + "</strong>"
+      : '<span class="muted" style="flex:0 0 8em">unnamed</span>';
+    return '<div style="display:flex;gap:8px;align-items:baseline;margin:3px 0">'
+      + who
+      + '<code style="flex:0 0 9em">' + esc(i.jti) + "</code>"
+      + '<span class="muted" style="flex:0 0 7em">' + esc(when) + "</span>"
+      + '<span style="flex:1;color:' + (i.state === "live" ? "inherit" : "var(--muted,#888)")
+      + '">' + esc(state) + "</span>" + take + "</div>";
+  };
+  const invites = inv.length
+    ? '<details style="margin:6px 0"><summary class="muted" style="font-size:.9em;cursor:pointer">'
+      + "Invites you sent (" + inv.filter(i => i.state === "live").length + " still good)"
+      + "</summary><div style=\"margin:6px 0\">" + inv.map(invRow).join("")
+      + '<p class="muted" style="font-size:.85em;margin:6px 0 0">'
+      + "Taking one back stops that ticket being accepted, as machines learn of "
+      + "it from each other. It does not take the group key off a machine that "
+      + "already used it."
+      + '</p><button class="small" data-revoke-all="1">Take back every invite</button>'
+      + "</div></details>"
+    : "";
+
+  return '<div class="lgcard" data-gid="' + id + '" style="border-top:1px solid var(--line,#333);padding:10px 0">'
+    + '<div><strong>' + esc(g.name) + "</strong>"
+    + (g.founder ? ' <span class="muted">(you started it)</span>' : "")
+    + '</div>'
+    + '<div class="kvs" style="margin:6px 0">'
+    + '<div class="kv"><dt>Ticket</dt><dd>' + g.hours_left + "h left &middot; "
+    + esc((g.caps || []).join(", ")) + "</dd></div>"
+    + '<div class="kv"><dt>Machines</dt><dd>' + esc(machines) + "</dd></div>"
+    + '<div class="kv"><dt>Peers</dt><dd>' + esc(peers) + "</dd></div>"
+    + '<div class="kv"><dt>Queue</dt><dd>' + esc(queue) + "</dd></div>"
+    + finding
+    + relays
+    + "</div>"
+    + invites
+    + '<label style="display:block;margin:6px 0">'
+    + '<input type="checkbox" data-act="serve"' + (g.serving ? " checked" : "") + ">"
+    + " Hold this group&rsquo;s queue here"
+    + (g.serving && g.serve_port ? ' <span class="muted">(port ' + g.serve_port + ")</span>" : "")
+    + "</label>"
+    + '<div class="row" style="display:flex;gap:8px;margin:6px 0;flex-wrap:wrap">'
+    + (g.founder ? '<button class="small" data-act="invite">Invite a machine</button>' : "")
+    + '<button class="small" data-act="doctor">Check my setup</button>'
+    + '<button class="small" data-act="up">Take work from this first</button>'
+    + '<button class="small" data-act="leave">Leave</button>'
+    + "</div>"
+    + (g.serve_error ? '<div class="err">' + esc(g.serve_error) + "</div>" : "")
+    + "</div>";
+}
+
+async function loadLocalGroup() {
+  let r;
+  try {
+    r = await api("/api/localgroup");
+  } catch (e) { return; }          // panel stays usable if this ever fails
+  const d = r.data || {};
+  const groups = d.groups || [];
+  $("lgNone").hidden = groups.length > 0;
+  $("lgJoined").hidden = groups.length === 0;
+  if (!groups.length) return;
+
+  $("lgList").innerHTML = groups.map(lgCard).join("");
+  // The work section follows whichever group takes work first. With one group
+  // that is simply "the group"; with several it is the one the user put at the
+  // top, which is the same answer the worker gives.
+  const target = groups.find(g => !g.expired);
+  lgGid = target ? target.gid : "";
+  loadWork();
+  // Order is the setting, so it is stated rather than left implicit in the
+  // list -- on a machine in two groups, which one gets the GPU first is the
+  // whole question and nothing else on the page answers it.
+  const live = groups.filter(g => !g.expired);
+  $("lgOrder").hidden = live.length < 2;
+  if (live.length > 1) {
+    $("lgOrder").textContent = "Work is taken from " + live.map(g => g.name).join(", then ")
+      + ". Groups on the same footing take turns; NAL NET is always last, so group work is never billed.";
+  }
+}
+
+// What each choice actually costs in privacy, said before it is made and not
+// after. "custom" is the only one that needs an address, so it is the only one
+// that shows the field.
+const LG_DISC_NOTE = {
+  lan: "Nothing leaves your network and no server is involved. Machines find "
+     + "each other by announcing themselves locally.",
+  custom: "Your meeting point learns that some machines share a group and how "
+        + "to reach them. It cannot read jobs, prompts or results — those "
+        + "are encrypted to the group.",
+  nal: "NAL's meeting point learns that some machines share a group and how to "
+     + "reach them. It cannot read jobs, prompts or results. This is the only "
+     + "option here that involves a NAL server at all, and it is still not "
+     + "billed and needs no account.",
+};
+
+function lgDiscChanged() {
+  const how = $("lgDisc").value;
+  $("lgNodes").hidden = how !== "custom";
+  $("lgDiscNote").textContent = LG_DISC_NOTE[how] || "";
+}
+$("lgDisc").addEventListener("change", lgDiscChanged);
+lgDiscChanged();
+
+$("lgCreate").addEventListener("click", async () => {
+  lgErr("");
+  const name = $("lgName").value.trim();
+  if (!name) { lgErr("Give the group a name."); return; }
+  const how = $("lgDisc").value;
+  const nodes = $("lgNodes").value.split(",").map(s => s.trim()).filter(Boolean);
+  const relays = $("lgRelays").value.split(",").map(s => s.trim()).filter(Boolean);
+  if (how === "custom" && !nodes.length) {
+    // The server refuses this too; saying it here keeps the field the user
+    // has to fill in on screen next to the message.
+    lgErr("Give the address of your meeting point, or pick a different option.");
+    return;
+  }
+  const r = await api("/api/localgroup/create", {
+    name: name, discovery: how, nodes: nodes, relays: relays
+  });
+  if (!r.data.ok) { lgErr(r.data.error || "Could not create it."); return; }
+  $("lgName").value = "";
+  $("lgNodes").value = "";
+  $("lgRelays").value = "";
+  await loadLocalGroup();
+});
+
+$("lgJoin").addEventListener("click", async () => {
+  lgErr("");
+  const ticket = $("lgTicket").value.trim();
+  if (!ticket) { lgErr("Paste the ticket you were sent."); return; }
+  const r = await api("/api/localgroup/join", {
+    ticket: ticket,
+    gid: $("lgGid").value.trim() || null,
+    peer: $("lgPeer").value.trim() || null
+  });
+  if (!r.data.ok) { lgErr(r.data.error || "Could not join."); return; }
+  $("lgTicket").value = ""; $("lgGid").value = "";
+  if (!r.data.pinned) {
+    lgErr("Joined, but you did not paste the group id — nothing checked that this "
+          + "ticket is really from who you think.");
+  }
+  await loadLocalGroup();
+});
+
+$("lgJoin2").addEventListener("click", async () => {
+  lgErr("");
+  const ticket = $("lgTicket2").value.trim();
+  if (!ticket) { lgErr("Paste the ticket you were sent."); return; }
+  const r = await api("/api/localgroup/join", { ticket: ticket });
+  if (!r.data.ok) { lgErr(r.data.error || "Could not join."); return; }
+  $("lgTicket2").value = "";
+  lgErr("Joined " + r.data.name + ", but you did not paste the group id — nothing "
+        + "checked that this ticket is really from who you think.");
+  await loadLocalGroup();
+});
+
+// One delegated listener rather than per-card ones: the cards are redrawn on
+// every poll, and listeners bound to elements that get replaced are the
+// classic way a panel stops responding after a minute with no error anywhere.
+$("lgList").addEventListener("click", async (ev) => {
+  // Revocation first: it is the one action on this card that cannot be undone,
+  // and it is a different button family (data-revoke) from the rest.
+  const back = ev.target.closest("button[data-revoke]");
+  const all = ev.target.closest("button[data-revoke-all]");
+  if (back || all) {
+    const gid = ev.target.closest(".lgcard").dataset.gid;
+    lgErr("");
+    if (all && !confirm("Take back every invite for this group? Every machine "
+                        + "you invited stops being accepted and has to be invited "
+                        + "again. This cannot be undone.")) return;
+    const r = await api("/api/localgroup/revoke",
+      all ? { gid: gid, everything_before_now: true } : { gid: gid, jti: back.dataset.revoke });
+    if (!r.data.ok) { lgErr(r.data.error || "Could not take that back."); return; }
+    lgErr(r.data.note);
+    await loadLocalGroup();
+    return;
+  }
+
+  const btn = ev.target.closest("button[data-act]");
+  if (!btn) return;
+  const card = btn.closest(".lgcard");
+  const gid = card && card.dataset.gid;
+  lgErr("");
+
+  if (btn.dataset.act === "leave") {
+    const name = card.querySelector("strong").textContent;
+    if (!confirm("Leave " + name + "? The ticket is deleted from this machine and "
+                 + "only the founder can issue another.")) return;
+    const r = await api("/api/localgroup/leave", { gid: gid });
+    if (!r.data.ok) lgErr(r.data.error || "Could not leave.");
+  } else if (btn.dataset.act === "invite") {
+    // Optional, and asked for here rather than in a settings pane because it
+    // is only knowable at this moment: it is the answer to "who am I sending
+    // this to". Blank is fine; it just leaves the id as the only handle.
+    const who = (prompt("Which machine is this for? (optional — it lets you "
+                        + "take back everything sent to that name later)") || "").trim();
+    const r = await api("/api/localgroup/invite", { days: 14, gid: gid, subject: who });
+    if (!r.data.ok) { lgErr(r.data.error || "Could not make an invite."); return; }
+    if (r.data.warning) {
+      // The ticket is real and signed and every peer will refuse it, because
+      // this group holds a "take back everything before" cutoff dated in the
+      // future. Showing it anyway would send the founder to paste a dead
+      // credential into a chat window and find out from the other machine.
+      lgErr(r.data.warning);
+      return;
+    }
+    const out = $("lgInviteOut");
+    out.hidden = false;
+    out.value = r.data.ticket;
+    out.select();
+    const note = $("lgInviteNote");
+    note.hidden = false;
+    note.textContent = r.data.note + "  Group id to send alongside it: nalgid1." + r.data.gid;
+    return;                       // leave the ticket on screen to be copied
+  } else if (btn.dataset.act === "up") {
+    // Lower number sorts first. -1 puts this group ahead of every default.
+    const r = await api("/api/localgroup/prefer", { gid: gid, priority: -1 });
+    if (!r.data.ok) { lgErr(r.data.error || "Could not change the order."); return; }
+    lgErr("Order changed — it applies " + (r.data.applies || "when the worker next starts") + ".");
+  } else if (btn.dataset.act === "doctor") {
+    const box = $("lgChecks");
+    box.innerHTML = '<p class="muted">Checking… this listens for about 6 seconds.</p>';
+    const r = await api("/api/localgroup/doctor", { gid: gid });
+    const checks = (r.data && r.data.checks) || [];
+    box.innerHTML = checks.map(c => {
+      const colour = c.level === "ok" ? "var(--ok,#3a3)" : c.level === "warn" ? "#b80" : "#c33";
+      const fix = c.fix ? '<div class="muted" style="font-size:.85em">Fix: <code>'
+                          + esc(c.fix) + "</code></div>" : "";
+      return '<div style="margin:6px 0"><strong style="color:' + colour + '">'
+           + esc(c.level.toUpperCase()) + "</strong> " + esc(c.label) + " — "
+           + esc(c.detail) + fix + "</div>";
+    }).join("");
+    // Windows Firewall is the single thing that works on one machine and
+    // fails across two, so when the doctor blames it, the fix is a button
+    // rather than a command to copy.
+    const blocked = checks.some(c => c.level !== "ok" && /firewall/i.test(c.label || ""));
+    $("lgFw").hidden = !blocked;
+    $("lgFwNote").textContent = "";
+    $("lgFwBtn").dataset.gid = gid || "";
+    $("lgFwBtn").textContent = "Open the firewall";
+    return;                       // leave the findings on screen
+  }
+  await loadLocalGroup();
+});
+
+$("lgFwBtn").addEventListener("click", async () => {
+  const btn = $("lgFwBtn");
+  const note = $("lgFwNote");
+  // Two presses, deliberately. The first tries without elevation, which is
+  // enough when the panel already runs as administrator. Only the second
+  // raises the Windows consent dialog: a button that summons a UAC prompt
+  // unannounced is indistinguishable from something you would not want.
+  const elevate = btn.dataset.tried === "1";
+  note.textContent = elevate ? "Waiting for Windows to ask you…" : "Trying…";
+  const r = await api("/api/localgroup/firewall",
+                      { gid: btn.dataset.gid || null, elevate: elevate });
+  const d = r.data || {};
+  note.textContent = d.message || "";
+  if (d.ok) {
+    btn.disabled = true;
+    btn.textContent = "Firewall opened";
+    return;
+  }
+  if (d.needs_admin && !elevate) {
+    btn.dataset.tried = "1";
+    btn.textContent = "Ask Windows for permission";
+    note.textContent = "This needs administrator rights. Windows will ask you.";
+  }
+});
+
+$("lgList").addEventListener("change", async (ev) => {
+  const box = ev.target.closest('input[data-act="serve"]');
+  if (!box) return;
+  const gid = box.closest(".lgcard").dataset.gid;
+  const on = box.checked;
+  lgErr("");
+  const r = await api("/api/localgroup/serve", { on: on, gid: gid });
+  if (!r.data.ok) {
+    box.checked = !on;
+    lgErr(r.data.error || "Could not change that.");
+  } else if (on && r.data.firewall_ok === false) {
+    // The firewall is the single thing that makes this work on one machine
+    // and fail across two, so it gets said out loud rather than logged.
+    lgErr("Holding the queue, but the firewall is not open: " + r.data.firewall
+          + " Other machines will not see this one.");
+  }
+  await loadLocalGroup();
+});
+
+// ---- sending work to a group --------------------------------------------
+// The panel could do everything except the one thing a group is for. These
+// call /api/localgroup/submit, /jobs, /cancel and /result.
+
+let lgGid = "";          // which group the work section is talking to
+
+function lgJobRow(j) {
+  const pct = Math.round((j.progress || 0) * 100);
+  const state = j.state === "running" && pct ? "running " + pct + "%" : j.state;
+  const colour = j.state === "done" ? "var(--ok,#3a3)"
+               : j.state === "failed" ? "#c33"
+               : j.state === "running" ? "#b80" : "var(--muted,#888)";
+  // A download is offered on the artifact being there, not on the state:
+  // a job can finish having produced nothing, and an button that 404s is
+  // worse than no button.
+  const get = j.result_url
+    ? ' <a class="small" href="/api/localgroup/result/' + encodeURIComponent(j.job_id)
+      + "?gid=" + encodeURIComponent(lgGid) + '">Download</a>'
+    : "";
+  const stop = j.state === "queued"
+    ? ' <button class="small" data-cancel="' + esc(j.job_id) + '">Cancel</button>' : "";
+  return '<div style="margin:5px 0;display:flex;gap:8px;align-items:baseline">'
+    + '<span style="color:' + colour + ';flex:0 0 8em">' + esc(state) + "</span>"
+    + '<span style="flex:1">' + esc(j.prompt || j.model) + "</span>"
+    + get + stop
+    + (j.error ? '<span class="err">' + esc(j.error) + "</span>" : "")
+    + "</div>";
+}
+
+async function loadWork() {
+  const box = $("lgWork");
+  if (!lgGid) { box.hidden = true; return; }
+  let r;
+  try { r = await api("/api/localgroup/jobs", { gid: lgGid }); } catch (e) { return; }
+  const d = r.data || {};
+  box.hidden = false;
+
+  if (d.elsewhere) {
+    // Listing somebody else's queue would mean a route that lets any member
+    // read every other member's prompts, so it does not exist. Submitting
+    // still works from here -- it goes over the group transport.
+    $("lgWorkNote").textContent =
+      "The queue is on another machine, so the list of jobs lives there. "
+      + "You can still send work from here.";
+    $("lgJobs").innerHTML = "";
+  } else {
+    const servable = d.servable || [];
+    const sel = $("lgModel");
+    // Only what somebody in the group can actually run. A job for a model
+    // nobody has is never refused -- it simply never matches a worker -- so
+    // offering it would queue something that sits there forever.
+    const want = sel.value;
+    sel.innerHTML = servable.map(m => '<option>' + esc(m) + "</option>").join("");
+    if (servable.includes(want)) sel.value = want;
+    $("lgSend").disabled = !servable.length;
+    $("lgWorkNote").textContent = servable.length
+      ? d.workers + (d.workers === 1 ? " machine is" : " machines are") + " ready: "
+        + servable.join(", ")
+      : "No machine in this group has offered to run anything yet. Start the "
+        + "worker on a machine that should.";
+    $("lgJobs").innerHTML = (d.jobs || []).map(lgJobRow).join("")
+      || '<p class="muted" style="font-size:.9em">Nothing queued yet.</p>';
+  }
+}
+
+$("lgSend").addEventListener("click", async () => {
+  lgErr("");
+  const model = $("lgModel").value;
+  if (!model) { lgErr("Nobody in the group is offering to run anything yet."); return; }
+  const r = await api("/api/localgroup/submit", {
+    gid: lgGid, model: model, prompt: $("lgPrompt").value.trim()
+  });
+  if (!r.data.ok) { lgErr(r.data.error || "Could not send that."); return; }
+  $("lgPrompt").value = "";
+  await loadWork();
+});
+
+$("lgJobs").addEventListener("click", async (ev) => {
+  const btn = ev.target.closest("button[data-cancel]");
+  if (!btn) return;
+  lgErr("");
+  const r = await api("/api/localgroup/cancel", { gid: lgGid, job_id: btn.dataset.cancel });
+  if (!r.data.ok) lgErr(r.data.error || "Could not cancel that.");
+  await loadWork();
+});
+
+// ---- where my card works -------------------------------------------------
+// The four checkboxes are the owner's whole say over whose jobs this card
+// takes. Refreshed with the group list (a group joined below should appear
+// here), but never over unsaved clicks: re-rendering while someone is halfway
+// through ticking boxes would undo them.
+let poolsDirty = false;
+
+function renderPools(d) {
+  $("poolsErr").textContent = "";
+  if (!d || d.ok === false) {
+    $("poolsErr").textContent = (d && d.error) || "Could not read the saved choice.";
+    return;
+  }
+  $("poolOwn").checked = !!d.own;
+  $("poolPublic").checked = !!d.public;
+  $("poolFree").checked = !!d.free_pool;
+  $("poolAllGroups").checked = !!d.all_groups;
+  const groups = d.groups || [];
+  const items = $("poolGroupItems");
+  items.innerHTML = groups.length
+    ? groups.map((g) =>
+        '<label style="display:flex;align-items:center;gap:8px">' +
+        '<input type="checkbox" data-pool-group="' + esc(g.id) + '"' +
+        (g.selected ? " checked" : "") + "> " + esc(g.name) +
+        ' <span class="muted" style="font-size:.85em">' +
+        (g.kind === "local" ? "local group" : "network group") +
+        (g.unlisted ? " &middot; not listed right now" : "") + "</span>" +
+        '<span class="pool-status" data-pool-status="' + esc(g.id) + '"></span></label>'
+      ).join("")
+    : '<span class="muted" style="font-size:.9em">You are not in any group yet.</span>';
+  // "My closed groups" is on when all groups, or at least one, are chosen.
+  $("poolGroups").checked = !!d.all_groups || groups.some((g) => g.selected);
+  syncPoolGroups();
+
+  const notes = [];
+  if (d.hub_error) notes.push("Your network groups could not be listed: " + d.hub_error + ".");
+  if (d.local_error) notes.push(d.local_error + ".");
+  if (!d.logged_in) notes.push("Your own account and public NAL NET need you to sign in.");
+  if (d.free_pool && !d.free_pool_ready) notes.push("The free pool needs you to sign in, or a pool key.");
+  $("poolsNote").textContent = notes.join(" ");
+  poolsDirty = false;
+  renderPoolsStatus(lastPoolsStatus);
+}
+
+// ---- is the card actually working there? ----------------------------------
+// Next to each ticked box: what the running worker says that pool is doing,
+// and what the hub says about this machine. "Unknown" is a real answer here --
+// it means nothing could be found out, which is not the same as "offline".
+let lastPoolsStatus = null;
+
+function poolStatusHtml(e) {
+  if (!e || !e.state || e.state === "not_ticked") return "";
+  const cls = e.tone ? "tag " + e.tone : "tag no";
+  let detail = e.detail || "";
+  const hub = e.hub;
+  if (hub && hub.known === false) {
+    detail += (detail ? " · " : "") + "hub not reachable for its view (" + hub.error + ")";
+  } else if (hub && hub.listed === false) {
+    detail += (detail ? " · " : "") + "the hub has no record of this worker yet";
+  } else if (hub && hub.payable === false && hub.payout_blocked_reason) {
+    detail += (detail ? " · " : "") + "not paid: " + hub.payout_blocked_reason;
+  }
+  return '<span class="' + cls + '">' + esc(e.text || e.state) + "</span>" +
+    (detail ? '<span class="muted" title="' + esc(detail) + '">' + esc(detail.length > 90 ? detail.slice(0, 90) + "…" : detail) + "</span>" : "");
+}
+
+function renderPoolsStatus(d) {
+  const spans = [$("poolOwnStatus"), $("poolPublicStatus"), $("poolFreeStatus")];
+  if (!d || d.ok === false) {
+    spans.forEach((el) => { el.innerHTML = ""; });
+    document.querySelectorAll("[data-pool-status]").forEach((el) => { el.innerHTML = ""; });
+    $("poolsStatusNote").textContent = d && d.error ? d.error : "";
+    return;
+  }
+  const p = d.pools || {};
+  $("poolOwnStatus").innerHTML = poolStatusHtml(p.own);
+  $("poolPublicStatus").innerHTML = poolStatusHtml(p.public);
+  $("poolFreeStatus").innerHTML = poolStatusHtml(p.free_pool);
+  const groups = p.groups || {};
+  document.querySelectorAll("[data-pool-status]").forEach((el) => {
+    el.innerHTML = poolStatusHtml(groups[el.dataset.poolStatus]);
+  });
+  const notes = [];
+  if (d.restart && d.restart.pending) {
+    notes.push("New settings will apply after the current job finishes; the worker then restarts.");
+  }
+  if (d.worker_running && d.agent === "missing") {
+    notes.push("The worker has not reported how each pool is doing yet.");
+  } else if (d.worker_running && d.agent === "stale") {
+    notes.push("The worker's last report is too old to go by, so each pool's state is unknown.");
+  }
+  $("poolsStatusNote").textContent = notes.join(" ");
+}
+
+async function loadPoolsStatus() {
+  try {
+    lastPoolsStatus = (await api("/api/pools/status")).data;
+  } catch (e) {
+    // Could not ask: say nothing rather than something false.
+    lastPoolsStatus = { ok: false, error: "Could not read how each pool is doing." };
+  }
+  renderPoolsStatus(lastPoolsStatus);
+}
+
+function syncPoolGroups() {
+  const on = $("poolGroups").checked;
+  const all = $("poolAllGroups").checked;
+  $("poolAllGroups").disabled = !on;
+  document.querySelectorAll("[data-pool-group]").forEach((el) => {
+    el.disabled = !on || all;
+    if (all && on) el.checked = true;
+  });
+}
+
+async function loadPools() {
+  try {
+    renderPools((await api("/api/pools")).data);
+  } catch (e) {
+    $("poolsErr").textContent = "Could not read the saved choice.";
+  }
+}
+
+$("poolGroups").onchange = () => {
+  // Ticking the parent with nothing below it would save as "no groups", which
+  // is not what a tick means; default it to all of them.
+  if ($("poolGroups").checked
+      && !$("poolAllGroups").checked
+      && !document.querySelector("[data-pool-group]:checked")) {
+    $("poolAllGroups").checked = true;
+  }
+  syncPoolGroups();
+};
+$("poolAllGroups").onchange = syncPoolGroups;
+$("poolsCard").addEventListener("change", () => {
+  poolsDirty = true;
+  $("poolsOk").textContent = "";
+});
+
+$("btnPools").onclick = async () => {
+  const groupsOn = $("poolGroups").checked;
+  const all = groupsOn && $("poolAllGroups").checked;
+  const ids = groupsOn && !all
+    ? [...document.querySelectorAll("[data-pool-group]:checked")].map((el) => el.dataset.poolGroup)
+    : [];
+  const body = {
+    own: $("poolOwn").checked,
+    public: $("poolPublic").checked,
+    free_pool: $("poolFree").checked,
+    all_groups: all,
+    groups: ids,
+  };
+  $("poolsErr").textContent = "";
+  $("poolsOk").textContent = "";
+  $("btnPools").disabled = true;
+  try {
+    const r = await api("/api/pools", body);
+    if (!r.data || !r.data.ok) {
+      $("poolsErr").textContent = (r.data && r.data.error) || "Could not save that.";
+      return;
+    }
+    renderPools(r.data);
+    $("poolsOk").textContent = r.data.restart && r.data.restart.pending
+      ? "Saved. It will apply after the current job finishes — the worker then restarts (at most 10 minutes)."
+      : r.data.restarted
+        ? "Saved. The worker is restarting so it applies."
+        : r.data.worker_running
+          ? "Saved."
+          : "Saved. It applies when the worker starts.";
+    loadPoolsStatus();
+  } catch (e) {
+    $("poolsErr").textContent = "Could not save that.";
+  } finally {
+    $("btnPools").disabled = false;
+  }
+};
+
+async function tick() {
+  try {
+    const r = await fetch("/api/state");
+    render(await r.json());
+  } catch (_) {
+    setPill("off", "Disconnected");
+  }
+  await pollLog();
+}
+
+tick();
+setInterval(tick, 2500);
+loadGroups();
+setInterval(loadGroups, 30000);
+loadPools();
+setInterval(() => { if (!poolsDirty) loadPools(); }, 30000);
+loadPoolsStatus();
+setInterval(loadPoolsStatus, 15000);
+// Faster than the network groups poll: peers appear and vanish on a beacon
+// interval, and a stale peer list is the thing people stare at while
+// wondering whether discovery works.
+loadLocalGroup();
+setInterval(loadLocalGroup, 5000);
+loadAutostart();
+</script>
+</body>
+</html>

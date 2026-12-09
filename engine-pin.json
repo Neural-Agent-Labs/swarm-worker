@@ -1,0 +1,11 @@
+{
+  "local_merge_commit": "4b7493583f374731172f8d23a156d330465d9136",
+  "overlay": {
+    "defaults/ltx2_25_22B_distilled_w4a8.json": "ab5ea9002779a307f28d577b0970f166fc25e7132b798055fff10306f626b327",
+    "defaults/model_groups.yaml": "9bc27f1ff664f7be3c174cf715fdc89f9225da382c36697ac637823ab22d321e"
+  },
+  "repo": "https://github.com/deepbeepmeep/Wan2GP.git",
+  "upstream_commit": "6e35b37e309ccebeed193ef53cdff66fb973b693",
+  "upstream_ref": "origin/main",
+  "version": "12.53"
+}

@@ -1,0 +1,33 @@
+NAL NET Worker
+Copyright (c) 2026 NAL (https://nal.digital)
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+@decision(2026-12-09: owner — the worker is published as source under Apache-2.0, as planned on 26.08.2026; the WanGP engine stays an external dependency the operator installs; billing, routing and payouts stay in the closed nal-net hub)
+
+WHAT THE APACHE LICENSE COVERS
+
+This repository holds three kinds of code, and only the first is ours:
+
+  1. NAL's own work: worker_agent/, worker_gui/, app/, runtimes/, services/,
+     scripts/, tests/, docs/, the launchers and model_manager.py.
+     That is what LICENSE covers.
+
+  2. The WanGP / Wan2GP engine. It is NOT part of this repository: the
+     launcher clones it into Wan2GP/ at install time from its own repository,
+     under the WanGP Community License 2.0 (Wan2GP/LICENSE.txt after install).
+
+  3. Other third-party code and the model weights, each under its own
+     license. See THIRD-PARTY-NOTICES.md.
+
+Nothing here reduces the rights granted by those separate licenses, and
+nothing here grants rights over code we do not own.
+
+BEFORE YOU SELL ANYTHING MADE WITH IT
+
+The WanGP license permits free use, at home and at work, but not selling
+WanGP itself, white-labelling it, embedding it in a paid product, or
+offering paid API / SaaS / hosted / OEM access to it, absent a separate
+written license from its author. Running this worker for yourself, your
+friends or a self-hosted hub that charges nobody is free use. Selling access
+to the GPUs it drives is not, until that license exists.

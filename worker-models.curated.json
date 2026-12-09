@@ -1,0 +1,146 @@
+{
+  "_comment": "Curated model set for the NAL NET wan2gp worker. Derived from docs/MODEL_AUDIT_2026-07-18.md (reachability analysis of enabled runtimes). This worker's prod pricing_class is image_gen, but the curated set keeps the full real NAL workload: image + image-edit + video + music + photo-lab.",
+  "_video_alias_contract": "Every entry under `video_aliases` MUST match an alias in app/services/video_models.py — the worker advertises those aliases to nal-net as available_models, so the hub will route those jobs here whether or not the weights are on disk. tests/test_video_models.py::test_curated_manifest_covers_every_advertised_alias pins the two together. `gb` figures are HEAD content-length against the upstream HuggingFace URLs, measured 2026-08-17.",
+  "generated": "2026-07-18",
+  "revendored": "2026-08-17 (WanGP 12.53)",
+  "base_dir": "Wan2GP/ckpts",
+  "required": {
+    "image_z_image_turbo": {
+      "capability": "image (t2i default, NAL NET prod path)",
+      "gb": 7.06,
+      "files": ["ZImageTurbo_quanto_bf16_int8.safetensors", "ZImageTurbo_VAE_bf16.safetensors"]
+    },
+    "image_edit_qwen": {
+      "capability": "image-edit (Comic Studio qwen-image-edit)",
+      "gb": 9.69,
+      "files": ["Qwen2.5-VL-7B-Instruct/", "qwen_vae.safetensors"]
+    },
+    "image_edit_qwen_2509_int4": {
+      "capability": "image-edit (Photo Lab, the smallest edit checkpoint of the qwen family)",
+      "_why": "The bf16 qwen-image-edit DiT is 40.86 GB, larger than either production card, so the alias has never been drained and every edit went to the paid cloud. This SVDQ INT4 DiT is 12.65 GB and lightning-distilled to 4 steps -- the smallest edit DiT the engine offers. THE FIGURE HERE IS THE WHOLE PATH, not the DiT: 23.44 GB, measured 09.09.2026 by HTTP HEAD across every file engine-model-files.json names for this model_type, because the engine also loads a 9.44 GB Qwen2.5-VL text encoder and two VAEs. The old 12.65 here was the transformer alone. It does NOT fit this fleet: the 5060 Ti is the 16 GB variant (16311 MB -> 15.93 GB), and a real 1024x1024 edit run here OOMed inside that very text encoder before the DiT took a step, with nunchaku kernels absent so the INT4 path fell back to Python. Kept because it is the nearest miss of the qwen family and the DiT is already on disk; image_edit_flux_kontext is nearer still at 18.92 GB. Shares the text encoder and VAE with image_edit_qwen via the engine's preload_URLs, so only the DiT is a new download.",
+      "gb": 23.44,
+      "files": ["svdq-int4_r128-qwen-image-edit-2509-lightning-4steps-251115.safetensors"]
+    },
+    "video_ltx2_distilled": {
+      "capability": "video (wired default model_type ltx2_distilled_gguf_q4_k_m)",
+      "gb": 17.96,
+      "files": ["ltx-2-19b-distilled_Q4_K_M.gguf", "ltx-2-19b_vae.safetensors", "ltx-2-19b_text_embedding_projection.safetensors", "ltx-2-19b-distilled_embeddings_connector.safetensors"]
+    },
+    "music_ace_step_v1": {
+      "capability": "music (ACE-Step v1, wired default CKPT_DIR)",
+      "gb": 5.16,
+      "files": ["ace_step_v1_transformer_quanto_bf16_int8.safetensors", "ace_step/"]
+    },
+    "photolab_depth_segment": {
+      "capability": "photo-lab depth + segment (live endpoints)",
+      "gb": 3.01,
+      "files": ["depth/", "mask/sam_vit_h_4b8939_fp16.safetensors"]
+    }
+  },
+  "video_aliases": {
+    "_comment": "WanGP 12.53 brought three new video families. These are OPT-IN downloads: a worker that has not fetched them should not advertise the alias, because nal-net routes on the alias and the job would otherwise stall on a multi-GB cold download inside the job timeout. Pin a worker to a subset with NAL_NET_MODELS.",
+    "ltx2.5": {
+      "capability": "video + synchronized audio, 1280x704, 8-step distilled — the quality leader",
+      "model_type": "ltx2_25_22B_distilled",
+      "gb": 18.15,
+      "min_vram_gb": 24,
+      "files": ["ltx-2.5-22b-distilled_diffusion_model_int8_convrot.safetensors", "ltx-2.3-22b-ic-lora-hdr-scene-emb.safetensors"]
+    },
+    "ltx2.5-quality": {
+      "capability": "video + synchronized audio, Dev checkpoint (prompt adherence over speed)",
+      "model_type": "ltx2_25_22B",
+      "gb": 18.15,
+      "min_vram_gb": 24,
+      "files": ["ltx-2.5-22b-dev_diffusion_model_int8_convrot.safetensors", "ltx-2.3-22b-ic-lora-hdr-scene-emb.safetensors"]
+    },
+    "ltx2.5-nvfp4": {
+      "capability": "video + synchronized audio, NVFP4 — BLACKWELL ONLY (compute capability 10.0+); unsupported, not merely slow, on older GPUs",
+      "model_type": "ltx2_25_22B_distilled_nvfp4",
+      "gb": 13.68,
+      "min_vram_gb": 16,
+      "files": ["ltx-2.5-22b-distilled_diffusion_model_nvfp4.safetensors", "ltx-2.3-22b-ic-lora-hdr-scene-emb.safetensors"]
+    },
+    "ltx2.5-int4": {
+      "capability": "video + synchronized audio, asymmetric W4A8 INT4 — the 2.5-generation build for a 16 GB card, and the only one of the three that needs no Blackwell GPU",
+      "model_type": "ltx2_25_22B_distilled_w4a8",
+      "gb": 14.35,
+      "min_vram_gb": 16,
+      "files": ["ltx-2.5-22b-distilled-transformer_W4A8_Mixed.safetensors", "ltx-2.3-22b-ic-lora-hdr-scene-emb.safetensors"]
+    },
+    "wan-animate2": {
+      "capability": "character animation / motion transfer from a control video, 10-step distilled",
+      "model_type": "animate2_distilled",
+      "gb": 15.86,
+      "min_vram_gb": 20,
+      "files": ["wan2.2_animate2_14B_distilled_int8_convrot.safetensors"]
+    },
+    "minimax-h3": {
+      "capability": "reference image -> video + audio (pruned rank-8 build)",
+      "model_type": "minimax_h3_ref2va_pruned",
+      "gb": 19.61,
+      "min_vram_gb": 24,
+      "files": ["MiniMax-H3-Ref2VA-pruned_rank8_int8_convrot.safetensors"]
+    }
+  },
+  "optional_addons": {
+    "_comment": "Kept in place (small); enable the corresponding feature before relying on them.",
+    "music_minimax_music3": {"gb": 2.28, "enable_if": "MiniMax Music 3 exposed as a music alias (WanGP 12.53; ACE-Step is still the wired default)"},
+    "video_ltx2_control_upscale": {"gb": 3.44, "enable_if": "video ControlNet/upscale exposed to users"},
+    "image_z_image_controlnet": {"gb": 3.77, "enable_if": "z-image-control alias exposed"},
+    "music_ace_step_v1_5": {"gb": 2.74, "enable_if": "ACE_STEP_CKPT_DIR env set to ace_step15"},
+    "photo3d_lgm": {"gb": 0.83, "enable_if": "gs_stub_mode flipped to False"},
+    "image_edit_qwen_2511": {"gb": 31.28, "enable_if": "a card with more than 32GB joins the fleet. Measured 09.09.2026 by HTTP HEAD over every file engine-model-files.json names for this model_type: 31.28 GB, of which 20.49 is the quanto int8 DiT and 9.44 the Qwen2.5-VL text encoder. The figure here used to be the DiT alone, which left out the part a real run OOMed inside. The largest card this fleet has is the 16 GB 5060 Ti (16311 MB -> 15.93 GB), so the qwen-image-edit-2511 alias is listed and deliberately never advertises here"},
+    "image_edit_flux_kontext": {"gb": 18.92, "enable_if": "a card with more than 20GB joins the fleet. FLUX.1 Kontext Dev is the CHEAPEST edit path the engine can load -- 18.92 GB against 23.44 for the smallest qwen edit checkpoint -- and 11.97 GB of that is the DiT: the T5, the CLIP and the VAE are the same files flux-schnell uses, so a machine already carrying flux-schnell pays only for the transformer. It still does not fit the 16 GB 5060 Ti (16311 MB -> 15.93 GB), so the flux-dev-kontext alias is listed and deliberately never advertises here. It edits from the instruction rather than from a mask, and is picky about input resolution"}
+  },
+  "_orphaned_RETRACTED_2026-08-26": [
+    "DO NOT DELETE ANYTHING IN orphaned_paths. The list is wrong, and wrong in",
+    "the direction that costs the most: it names required text encoders as",
+    "reclaimable. gemma-3-12b-it-qat-q4_0-unquantized/ is LTX-2's encoder",
+    "(Wan2GP/models/ltx2/ltx2_handler.py:512-522); Qwen3/ is flux2's and",
+    "z_image's; umt5-xxl/ is wan's; Wan2.1_VAE.safetensors is a VAE. Without",
+    "them the model they belong to does not generate -- it downloads, for",
+    "hours, and then fails.",
+    "",
+    "The reachability pass behind this number read each model's `URLs`,",
+    "`preload_URLs` and `VAE_URLs` and concluded that anything no model named",
+    "was unused. But the engine declares its big encoders in a different",
+    "property, `text_encoder_URLs`, assigned inside query_model_def by 20 of",
+    "26 handlers, and none of them list the encoder weights in",
+    "query_model_files either. So every encoder on this disk looked unowned.",
+    "The same blind spot is why the worker advertised `t2v` while 13.2 GB of",
+    "it was missing; see engine-model-files.json for the enumeration that",
+    "actually follows the engine, and regenerate this list from it before",
+    "trusting a byte of it.",
+    "",
+    "Evidence that this already happened here: Qwen3/ is absent from ckpts on",
+    "the dev box, and gemma-3-12b-it-qat-q4_0-unquantized/ held only its 39 MB",
+    "of tokenizer JSON with the 13.2 GB of weights gone."
+  ],
+  "orphaned_reclaimable_gb": null,
+  "orphaned_paths_UNVERIFIED": [
+    "Wan2_2_Fun_VACE_A14B_LOW_quanto_mbf16_int8.safetensors",
+    "Wan2_2_Fun_VACE_A14B_HIGH_quanto_mbf16_int8.safetensors",
+    "hunyuan_video_1.5_i2v_480_quanto_bf16_int8.safetensors",
+    "hunyuan_video_1_5_VAE_fp32.safetensors",
+    "gemma-3-12b-it-qat-q4_0-unquantized/",
+    "Qwen3/",
+    "Qwen3-Embedding-0.6B/",
+    "umt5-xxl/",
+    "umt5_base/",
+    "Wan2.1_VAE.safetensors",
+    "Wan2.1_VAE_upscale2x_imageonly_real_v1.safetensors",
+    "instantdrag/",
+    "xlm-roberta-large/",
+    "siglip_vision_model/",
+    "roformer/",
+    "chinese-wav2vec2-base/",
+    "wav2vec/",
+    "pyannote/",
+    "Glyph-SDXL-v2/",
+    "det_align/",
+    "flow/",
+    "scribble/",
+    "../loras/wan_i2v/",
+    "../loras/wan/"
+  ]
+}

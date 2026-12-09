@@ -1,0 +1,23 @@
+models:
+  molmo2-4b:
+    class: MolmoModel
+    model_name: allenai/Molmo2-4B  # 4B params, ~9GB VRAM in fp16
+    device: "cuda:1"
+    vram_requirement: 10  # fp16, peak ~10GB during inference
+    capabilities:
+      - artifact_detection
+      - tracking
+      - spatial_grounding
+      - quality_analysis
+      - video_qa
+
+  videomind-2b:
+    class: VideoMindModel
+    model_name: yeliudev/VideoMind-2B
+    device: "cuda:1"
+    vram_requirement: 5  # fp16, ~4GB weights + activations
+    capabilities:
+      - temporal_grounding
+      - verification
+      - consistency
+      - script_compliance

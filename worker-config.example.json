@@ -1,0 +1,96 @@
+{
+  "_comment": "Template for .worker/config.json — the ONLY path the worker reads (worker_agent/config.py: WORKER_DIR = <repo>/.worker). Copy it there, or skip the file entirely and set the NAL_NET_* environment variables listed below; env WINS over this file. Keys not present in worker_agent.config.WorkerConfig are dropped silently by load_config(), so do not invent fields here.",
+  "_how_to_get_credentials": "Interactive: `python -m worker_agent login` opens a browser (OAuth device flow), then writes .worker/config.json for you — no password or key is ever typed. Headless/containers: set NAL_NET_API_KEY / NAL_NET_USER_ID / NAL_NET_EMAIL instead; there is no browser in a container.",
+  "api_key": "sk-...",
+  "user_id": 12345,
+  "email": "you@example.com",
+  "refresh_token": "",
+  "_hub_url": "Where the Hub lives. Default is production via Kong. Use http://localhost:8160 to talk to a local hub.",
+  "hub_url": "https://api.nal.digital/v1/net",
+  "_free_pool_url": "The FREE pool (Cloudflare): same worker protocol, pays nothing, polled only when the paid hub has no work. 'off' stops serving it; so does `python -m worker_agent --no-free-pool`. `--free-only` serves nothing else.",
+  "free_pool_url": "https://free.nal.digital",
+  "_free_pool_key": "A pool key (nfp_...) from the free pool's admin. Empty sends api_key instead, which the pool accepts when it can verify NAL tokens itself. A pool key alone is enough to serve the free pool without a NAL login.",
+  "free_pool_key": "",
+  "_worker_name": "Must be unique per worker. Left empty, the agent derives nal-worker-{user_id}-{gpu-model}. A second worker on the same host with the same GPU therefore COLLIDES — set this explicitly when running more than one.",
+  "worker_name": "",
+  "worker_type": "nal_net",
+  "_pricing_class": "Reported at registration. It does NOT set the price: nal-net prices each job from the job's own model_class, so this is descriptive metadata only.",
+  "pricing_class": "video_gen",
+  "_env_overrides": {
+    "_comment": "Every NAL_NET_* variable the worker actually reads, grouped by what it affects, plus the NAL_WORKER_* ones the launchers read. Anything not listed here is not read, whatever other docs may say. `tests/test_worker_agent/test_config_reference.py` is what keeps that sentence true — it was false for six variables before that test existed.",
+    "identity_and_connection": {
+      "NAL_NET_API_KEY": "overrides api_key",
+      "NAL_NET_USER_ID": "overrides user_id (must be an integer; a bad value is ignored with a warning, never coerced to 0)",
+      "NAL_NET_EMAIL": "overrides email",
+      "NAL_NET_HUB_URL": "overrides hub_url",
+      "NAL_NET_FREE_POOL_URL": "overrides free_pool_url, the free pool hub (default https://free.nal.digital); 'off' stops serving it",
+      "NAL_NET_FREE_POOL_KEY": "overrides free_pool_key, a pool key (nfp_...) from the free pool's admin; empty means api_key is sent",
+      "NAL_NET_WORKER_NAME": "overrides worker_name",
+      "NAL_NET_WORKER_TYPE": "overrides worker_type",
+      "NAL_NET_PRICING_CLASS": "overrides pricing_class"
+    },
+    "workload": {
+      "NAL_NET_MODELS": "comma-separated allowlist; the worker advertises and polls ONLY these, intersected with what its runtimes can serve. Specialising avoids evicting and reloading a model on every job.",
+      "NAL_NET_VIDEO_MODEL_TYPE": "pin the engine checkpoint for video. Outranks the per-job model alias — see docs/REVENDOR_2026-08-17-v12.53.md; pair it with NAL_NET_MODELS so the worker does not advertise aliases it will not honour.",
+      "NAL_NET_VRAM_HEADROOM_GB": "slack subtracted from reported VRAM before the preflight compares against a model's floor (default 1)",
+      "NAL_NET_JOB_TIMEOUT": "seconds, image/default (default 1800)",
+      "NAL_NET_VIDEO_JOB_TIMEOUT": "seconds, video (default 5400)",
+      "NAL_NET_MUSIC_JOB_TIMEOUT": "seconds, music (default 2400). A FLOOR under whichever ceiling the job type already chose, not a replacement for it: music jobs are not a video type so they would otherwise take NAL_NET_JOB_TIMEOUT, which does not cover an ACE-Step render queued behind that service's single GPU lock plus a cold torch.compile. Raising it can only ever extend a job's ceiling, never shorten one.",
+      "NAL_NET_EXCLUDE_MODELS": "Comma-separated models this worker must NOT serve, subtracted after NAL_NET_MODELS (worker_agent/agent.py).",
+      "NAL_NET_TEXT_MODELS": "Comma-separated models that ARE chat models, overruling the speech/embedding name table in runtimes/registry.py. An LLM runtime serves whatever its owner pulled, and Ollama reports 'completion' for a text-to-speech model just as it does for a chat one, so the only local signal is the name -- a heuristic, and one an owner must be able to overrule on their own hardware. Names here are still advertised and still routable either way; this only decides what the worker calls a model you can hold a conversation with. Read on every call, so it takes effect without a restart.",
+      "NAL_NET_ADVERTISE_UNVERIFIED": "set to 1 to advertise video aliases whose full file list could not be verified against engine-model-files.json (a stale or missing snapshot entry). Off by default: an alias advertised without its weights wins a job that then stalls for the whole timeout while the engine cold-downloads. Prefer running scripts/refresh_engine_files.py."
+    },
+    "readiness": {
+      "_comment": "Before each poll the worker decides whether it could actually do a job, and tells the hub when the answer changes (worker_agent/readiness.py). A worker that reports itself unready keeps its heartbeat but stops being counted as capacity, so submits fall through to the cloud fallback instead of waiting for it. Raising these thresholds makes a worker refuse work more readily; lowering them makes it take jobs it may not finish, which now also costs it suspicion on the hub.",
+      "NAL_NET_MIN_FREE_GB": "Free space required before the worker will accept a job. Default 20 when any model-downloading runtime (video, image, audio) is enabled, 2 when every advertised runtime downloads no weights (ollama, prism, system_one, bitnet_embed); a value set here always wins. Checked on EVERY volume a job needs: the install directory, where model weights land, and NAL_WAN2GP_OUTPUT_DIR when that is on another drive. Below it the worker reports 'disk_full', naming the volume that failed, and stops polling until it is cleared.",
+      "NAL_NET_GPUS": "Which cards this worker may use, comma separated; each entry is a `GPU-<uuid>` (from `nvidia-smi -L`), an nvidia-smi index, or part of the model name (\"5060\"). Default: EVERY card the machine has. Named cards are matched UUID first, then index, then name, so \"0\" means the card at index 0 and not \"RTX 4090\". A name matching nothing is skipped with a warning, and a setting matching nothing at all falls back to every card rather than taking the worker offline. The engine is pinned to the selection via CUDA_VISIBLE_DEVICES (by UUID, never by index); the agent and its other runtime children are deliberately NOT pinned, since some of them (ollama serve, device_map=auto) legitimately want the whole machine. Selecting every card pins nothing.",
+      "NAL_NET_MIN_VRAM_MB": "VRAM a card must report before the worker treats the driver's answer as usable (default 1024). Only applies when nvidia-smi named a card and then could not size it — a driver answering badly, not a small card. A machine with no NVIDIA driver at all is a legitimate CPU worker and is never marked unready. Not a per-model requirement; that is the advertised model list.",
+      "NAL_NET_NOT_READY_RECHECK": "Seconds a worker that has declared itself unready waits before re-checking (default 30).",
+      "NAL_NET_HEALTH_INTERVAL": "Seconds between re-checks that the runtime services this worker advertises are still answering (default 60). Nine runtimes decide `enabled` by probing a port at startup, and a wedged engine keeps holding that port -- so without this the worker advertises models it can no longer run, and the hub will not pay for the cloud fallback while it believes a capable worker exists. 0 disables the re-check and restores the old behaviour exactly.",
+      "NAL_NET_HEALTH_MISSES": "Consecutive non-answers before a capability is withdrawn (default 3, floor 1). Asymmetric on purpose: one answer restores it. Withdrawing something servable costs one interval of earnings; keeping something unservable costs the user's job."
+    },
+    "services": {
+      "NAL_NET_WAN2GP_URL": "engine base URL (default http://localhost:8050)",
+      "NAL_NET_POSE_EXTRACT": "enable the dwpose extract runtime",
+      "NAL_NET_POSE_ALLOW_STUB": "allow the pose runtime to answer without real weights",
+      "NAL_NET_POSE_PORT": "pose runtime port",
+      "NAL_NET_T2I_PORT": "Port of the wan2gp engine the image runtimes dial (runtimes/t2i_runtime.py). The photo runtimes below fall back to it, so setting this one moves all of them.",
+      "NAL_NET_ENHANCE_PORT": "Port for the Real-ESRGAN upscale runtime (runtimes/enhance_runtime.py). Falls back to NAL_NET_T2I_PORT, then 8050.",
+      "NAL_NET_ENHANCE_ENABLE": "Set to 0 to stop advertising the 'enhance' capability at all. On by default, but see NAL_NET_ENHANCE_ALLOW_STUB — it is advertised only when the engine reports a real Real-ESRGAN.",
+      "NAL_NET_ENHANCE_ALLOW_STUB": "Set to 1 to let this worker take enhance jobs when the engine has no real Real-ESRGAN (stub mode, or realesrgan/basicsr not installed). DEV ONLY: the engine then quietly resizes with PIL LANCZOS, and the job is still billed by output megapixels at ESRGAN price. Off by default, and both the registration gate and each submit refuse without it.",
+      "NAL_NET_SEGMENT_PORT": "Port for the SAM 2 segmentation runtime (runtimes/segment_runtime.py). Falls back to NAL_NET_T2I_PORT, then 8050.",
+      "NAL_NET_SEGMENT_ENABLE": "Set to 0 to stop advertising the 'image_segment' capability.",
+      "NAL_NET_SEGMENT_ALLOW_STUB": "Set to 1 to advertise segmentation while the engine reports stub mode. DEV ONLY — stub masks are fake and a billed job must not return one.",
+      "NAL_NET_INPAINT_PORT": "Port for the SD-XL inpaint runtime (runtimes/inpaint_runtime.py). Falls back to NAL_NET_T2I_PORT, then 8050.",
+      "NAL_NET_VISION_PORT": "Port for the VLM face-detection runtime (runtimes/vision_runtime.py). Falls back to NAL_NET_T2I_PORT, then 8050.",
+      "NAL_NET_UE_WORLDS_PORT": "Port of worlds-gen-service for the 3D runtime. Default 8062 — NOT 8160, which is NAL NET's own port and answers /health.",
+      "NAL_NET_UE_WORLDS_URL": "Full base URL of worlds-gen-service, when it is not on localhost.",
+      "NAL_NET_PRISM_URL": "Base URL of the prism-llama `llama-server` holding the ternary Bonsai chat models (default http://127.0.0.1:8090). A second text runtime beside Ollama, which cannot load these weights at all: the ternary quantisations need the prism fork's kernels. Unset, the worker tries its own port and then the local agent's chat port (http://127.0.0.1:47080), whose llama-server router already holds both Bonsais -- one server and one copy of the weights for both. Behind that router only the model the owner has loaded is advertised, and a job for the other one is handed back rather than unloading it. Nothing listening anywhere simply means this worker has no Bonsai to offer.",
+      "NAL_NET_PRISM_MAX_TOKENS": "Most tokens one network turn may ask the Bonsai server for (default 8192). A caller's larger max_tokens is cut to this: it is the owner's card, and behind the local agent it is the owner's chat too.",
+      "NAL_NET_PRISM_MODELS": "Comma-separated slugs this llama-server should be advertised as serving, overruling the name derived from the loaded weights file. The server answers /v1/models with a FILENAME, so the runtime strips the quantisation and build tags to get a slug (Ternary-Bonsai-27B-Q2_0.gguf -> bonsai-27b). That is a heuristic over somebody else's file naming, and an owner who renamed their weights must be able to say the slug outright rather than watch their card advertise something nobody submits.",
+      "NAL_NET_SYSTEM_ONE_URL": "Base URL of a local server speaking POST /v1/systemone and GET /v1/models (typed decisions: noul, choice, score), such as kev (default http://127.0.0.1:8008). The worker attaches to it and never starts it. Nothing listening there means this worker offers no typed decisions.",
+      "NAL_NET_SYSTEM_ONE_MODELS": "Comma-separated nal-s1-* slugs to advertise for that server, e.g. nal-s1-2b. Required when the server names its model something else (kev reports kev-latest and jev-latest, and neither may be published on NAL NET). Slugs outside the nal-s1- family are ignored.",
+      "NAL_NET_SYSTEM_ONE_KEY": "Bearer key for that server, if it was started with one (kev: KEV_API_KEY). Sent only to that URL."
+    },
+    "self_update": {
+      "NAL_NET_AGENT_UPDATE_URL": "manifest URL; default https://models.nal.digital/agent/manifest.json. An empty value means the default, not off -- use NAL_NET_AGENT_UPDATE_ENABLED=false to switch updates off",
+      "NAL_NET_AGENT_UPDATE_ENABLED": "kill switch; false/0/no disables it",
+      "NAL_NET_AGENT_RELEASE_KEY": "Ed25519 public key (base64url) that must sign the update manifest. Defaults to the release key baked into worker_agent/config.py; an empty value means that default, never unsigned. Set a different key only for a staging channel."
+    },
+    "oauth_login": {
+      "NAL_NET_OAUTH_CLIENT_ID": "device-flow client id",
+      "NAL_NET_OAUTH_SCOPES": "device-flow scopes"
+    },
+    "groups": {
+      "_comment": "Offline groups. Needed only for machines that are not on one wire; a LAN group needs none of these.",
+      "NAL_NET_GROUP_RENDEZVOUS_URL": "Rendezvous server for the `nal` discovery profile (worker_agent/config.py). Empty by default, and the `nal` profile then warns and degrades to LAN.",
+      "NAL_NET_GROUP_RELAY_URL": "Relay for members behind NAT, `nal` profile (worker_agent/p2p/discovery.py). A group can also carry its own in the ticket, which is the usual way."
+    },
+    "engine": {
+      "_comment": "Read by launcher.py, not by the agent.",
+      "NAL_WORKER_ENGINE_START_TIMEOUT": "Seconds to wait for the wan2gp engine before starting the agent anyway. Default 1800: a first start on a clean Windows box measured 9m05s.",
+      "NAL_WORKER_LIGHT": "Exactly 1 starts a light worker: no video engine, no self-update. The local agent's stick runs this way -- its text models are the offer, and its package (tested before release) carries every update. Any other value is a full worker.",
+      "NAL_WORKER_PANEL_PORT": "Port the control panel prefers (default 8765). A second worker on the same computer, such as the stick's beside an installed one, names another so neither takes the other's. Taken anyway, the panel binds a free port; the address it got is written to .worker/panel-url."
+    }
+  }
+}

@@ -1,0 +1,269 @@
+# VideoVision Prompt Presets
+# 25 reusable prompts for background video analysis
+# Used by GET /presets endpoint and batch analysis pipelines
+
+presets:
+  # === Quality (Molmo2) ===
+  artifact_scan:
+    category: quality
+    model: molmo2-4b
+    analysis_type: artifacts
+    description: "Comprehensive visual artifact detection"
+    prompt: >-
+      Scan all frames for visual artifacts: blocky compression, banding,
+      ringing, noise, blur, color bleeding, mosquito noise, posterization.
+      For each artifact found, report: type, severity (low/medium/high),
+      approximate timestamp, and affected region (center/edges/full frame).
+
+  resolution_check:
+    category: quality
+    model: molmo2-4b
+    analysis_type: quality
+    description: "Effective resolution and sharpness assessment"
+    prompt: >-
+      Assess the effective resolution and sharpness of this video.
+      Check for: upscaling artifacts, soft/blurry regions, aliasing on edges,
+      moire patterns, loss of fine detail. Rate overall sharpness 0-10.
+      Note any frames where quality drops significantly.
+
+  noise_analysis:
+    category: quality
+    model: molmo2-4b
+    analysis_type: quality
+    description: "Noise level measurement across frames"
+    prompt: >-
+      Measure noise levels across frames. Distinguish between:
+      intentional film grain, sensor noise, compression noise, and
+      AI generation noise. Rate noise severity 0-10.
+      Note if noise is consistent or varies between frames.
+
+  color_accuracy:
+    category: quality
+    model: molmo2-4b
+    analysis_type: quality
+    description: "Color accuracy, white balance, and exposure evaluation"
+    prompt: >-
+      Evaluate color accuracy, white balance, and exposure.
+      Check for: color cast, oversaturation, undersaturation, blown highlights,
+      crushed blacks, incorrect skin tones, unnatural colors.
+      Rate color accuracy 0-10.
+
+  detail_preservation:
+    category: quality
+    model: molmo2-4b
+    analysis_type: quality
+    description: "Fine detail and texture degradation check"
+    prompt: >-
+      Check for loss of fine details and texture degradation.
+      Look for: smoothed-out textures, missing hair/fur detail,
+      lost fabric texture, simplified backgrounds, AI hallucinated details.
+      Compare detail levels between frames. Rate detail preservation 0-10.
+
+  # === Consistency (VideoMind) ===
+  temporal_consistency:
+    category: consistency
+    model: videomind-2b
+    analysis_type: consistency
+    description: "Temporal consistency and coherence analysis"
+    prompt: >-
+      Analyze temporal consistency: flickering, morphing, disappearing objects,
+      sudden appearance changes, jittery motion, unstable backgrounds.
+      For each issue found, describe the timestamp range and severity.
+      Rate overall temporal consistency 0-10.
+
+  color_consistency:
+    category: consistency
+    model: videomind-2b
+    analysis_type: consistency
+    description: "Color consistency between consecutive frames"
+    prompt: >-
+      Check color consistency between consecutive frames.
+      Look for: sudden color shifts, flickering brightness, inconsistent
+      white balance, color temperature changes mid-scene.
+      Rate color consistency 0-10.
+
+  lighting_consistency:
+    category: consistency
+    model: videomind-2b
+    analysis_type: consistency
+    description: "Lighting consistency across the video"
+    prompt: >-
+      Verify lighting consistency across the video.
+      Check for: sudden shadow changes, flickering light sources,
+      inconsistent ambient lighting, impossible light directions.
+      Rate lighting consistency 0-10.
+
+  character_consistency:
+    category: consistency
+    model: videomind-2b
+    analysis_type: consistency
+    description: "Character appearance consistency tracking"
+    prompt: >-
+      Track character appearance consistency throughout the video.
+      Check for: face morphing, clothing changes, body proportion shifts,
+      hair style/color changes, accessory appearance/disappearance.
+      Rate character consistency 0-10.
+
+  style_consistency:
+    category: consistency
+    model: videomind-2b
+    analysis_type: consistency
+    description: "Visual style consistency verification"
+    prompt: >-
+      Verify visual style remains consistent throughout the video.
+      Check for: art style changes, rendering quality variation,
+      inconsistent level of detail, mixed realistic/stylized elements.
+      Rate style consistency 0-10.
+
+  # === Compliance (VideoMind) ===
+  prompt_compliance:
+    category: compliance
+    model: videomind-2b
+    analysis_type: compliance
+    description: "Compare video against generation prompt"
+    prompt: >-
+      Compare this video against the generation prompt: {prompt}.
+      Rate accuracy 0-10 on: subject match, action match, setting match,
+      style match, mood match. List specific deviations from the prompt.
+
+  script_compliance:
+    category: compliance
+    model: videomind-2b
+    analysis_type: compliance
+    description: "Compare video against script"
+    prompt: >-
+      Compare this video against the script: {script}.
+      List deviations in: character actions, dialogue timing, scene setting,
+      camera angles, emotional beats. Rate overall compliance 0-10.
+
+  style_match:
+    category: compliance
+    model: videomind-2b
+    analysis_type: compliance
+    description: "Compare visual style against reference"
+    prompt: >-
+      Compare visual style against reference description: {style}.
+      Evaluate: color palette match, lighting style, composition approach,
+      texture quality, overall aesthetic alignment. Rate style match 0-10.
+
+  # === Content Analysis (Molmo2) ===
+  scene_description:
+    category: content
+    model: molmo2-4b
+    analysis_type: qa
+    description: "Detailed video content description"
+    prompt: >-
+      Describe what happens in this video in detail.
+      Include: main subjects, actions, setting, lighting, camera movement,
+      mood, color palette. Describe the narrative arc if any.
+
+  object_detection:
+    category: content
+    model: molmo2-4b
+    analysis_type: tracking
+    description: "List all distinct objects in the video"
+    prompt: >-
+      List all distinct objects visible in this video.
+      For each object: name, approximate size relative to frame,
+      position (foreground/midground/background), persistence across frames.
+
+  action_recognition:
+    category: content
+    model: molmo2-4b
+    analysis_type: qa
+    description: "Describe all actions and movements"
+    prompt: >-
+      Describe all actions and movements in this video.
+      Include: subject performing action, type of movement,
+      speed (slow/normal/fast), direction, duration.
+
+  mood_assessment:
+    category: content
+    model: molmo2-4b
+    analysis_type: qa
+    description: "Assess mood, atmosphere, and emotional tone"
+    prompt: >-
+      Assess the mood, atmosphere, and emotional tone of this video.
+      Consider: color palette, lighting, movement speed, subject expressions,
+      composition, music/sound implications. Describe the overall feeling.
+
+  composition_analysis:
+    category: content
+    model: molmo2-4b
+    analysis_type: qa
+    description: "Analyze visual composition and framing"
+    prompt: >-
+      Analyze visual composition: framing, rule of thirds, leading lines,
+      symmetry, depth, foreground/background balance.
+      Rate composition quality 0-10.
+
+  # === Motion Quality (both models) ===
+  motion_smoothness:
+    category: motion
+    model: molmo2-4b
+    analysis_type: quality
+    description: "Rate motion smoothness and detect jitter"
+    prompt: >-
+      Rate motion smoothness 0-10. Check for: jitter, stuttering,
+      frame drops, uneven motion, sudden speed changes,
+      interpolation artifacts. Note specific timestamps of issues.
+
+  motion_naturalness:
+    category: motion
+    model: videomind-2b
+    analysis_type: consistency
+    description: "Assess whether movements look natural"
+    prompt: >-
+      Assess whether movements look natural or AI-generated.
+      Check for: unnatural limb bending, floating/sliding objects,
+      impossible physics, uncanny valley effects, robotic motion.
+      Rate naturalness 0-10.
+
+  camera_motion:
+    category: motion
+    model: videomind-2b
+    analysis_type: consistency
+    description: "Describe camera motion type and quality"
+    prompt: >-
+      Describe camera motion: static, pan, tilt, zoom, dolly, tracking,
+      handheld, crane, drone. Rate stability 0-10.
+      Note any unintended camera shake or jitter.
+
+  # === Quick Monitoring (for batch/background) ===
+  quick_quality_score:
+    category: monitoring
+    model: molmo2-4b
+    analysis_type: quality
+    description: "Quick overall quality rating"
+    prompt: >-
+      Rate overall video quality 1-10 in one sentence.
+      Consider sharpness, color, motion, artifacts, composition.
+
+  quick_artifact_check:
+    category: monitoring
+    model: molmo2-4b
+    analysis_type: artifacts
+    description: "Quick yes/no artifact check"
+    prompt: >-
+      Are there any obvious visual artifacts? Answer: Yes/No.
+      If yes, briefly describe the most severe artifact in one sentence.
+
+  generation_success:
+    category: monitoring
+    model: molmo2-4b
+    analysis_type: artifacts
+    description: "Verify generation didn't fail"
+    prompt: >-
+      Did the video generation succeed? Check for: blank/black frames,
+      frozen content, corrupted data, test patterns, extreme distortion.
+      Answer: Success/Partial/Failed with brief explanation.
+
+  regression_check:
+    category: monitoring
+    model: videomind-2b
+    analysis_type: consistency
+    description: "Compare against expected output for regressions"
+    prompt: >-
+      Compare this video to expected output quality standards.
+      Note any quality regressions: lower resolution, more artifacts,
+      worse consistency, degraded colors. Rate regression severity 0-10.

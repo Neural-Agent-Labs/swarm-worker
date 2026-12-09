@@ -1,0 +1,71 @@
+# Docker build context excludes.
+#
+# Without this file the context includes Wan2GP/ckpts (model weights, ~50 GB on
+# a warm dev box) and Wan2GP/env (a full engine venv, ~6 GB), because
+# Dockerfile.worker does `COPY Wan2GP/ ./Wan2GP/`. Model weights are downloaded
+# at runtime by model_manager.py — they must never enter the image.
+#
+# Keep the Wan2GP/* list in sync with $WanExcludeDirs in
+# scripts/build-portable.ps1 and ENGINE_EXCLUDES in scripts/build-portable.sh.
+
+# --- Engine: weights, caches and prebuilt environments -----------------------
+Wan2GP/ckpts/
+Wan2GP/env/
+Wan2GP/venv/
+Wan2GP/.venv/
+Wan2GP/.hf_cache/
+Wan2GP/loras_url_cache.json
+Wan2GP/outputs/
+Wan2GP/output/
+Wan2GP/finetunes/
+Wan2GP/.git/
+Wan2GP/error_queue.zip
+Wan2GP/latent.pt
+
+# --- NAL side ----------------------------------------------------------------
+.venv/
+.hf_cache/
+.cache/
+.worker/
+dist/
+output/
+scratch/
+runtimes/__pycache__/
+thirdparty/
+
+# --- Secrets: never bake into an image ---------------------------------------
+.env
+.env.*
+!.env.example
+.secrets.yml
+.secrets.local.yml
+settings.local.yml
+*.pem
+*.key
+*.crt
+
+# --- Caches / VCS / editor ---------------------------------------------------
+**/__pycache__/
+**/*.py[cod]
+**/*.egg-info/
+.git/
+.gitignore
+.pytest_cache/
+.ruff_cache/
+.coverage
+.vscode/
+.idea/
+
+# --- Logs and local artifacts ------------------------------------------------
+*.log
+*.png
+.acestep.err
+=43.0
+
+# --- Not needed at runtime ---------------------------------------------------
+tests/
+docs/
+CLAUDE.md
+CONTRIBUTING.md
+README.md
+TODO.txt

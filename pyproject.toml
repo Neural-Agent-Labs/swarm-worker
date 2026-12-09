@@ -1,0 +1,100 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+# `setuptools.build_meta`, not `setuptools.backends._legacy:_Backend` -- that
+# name does not exist in any released setuptools, so every `pip install .` in
+# this repository died with BackendUnavailable before it read a single line
+# of the rest of this file.
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nal-wan2gp"
+version = "0.1.0"
+description = "NAL Wan2GP Service — video generation via Wan2GP engine"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.111",
+    # >=0.30.2 is an ordinary floor, NOT a security one, and this comment is
+    # the correction of one that said otherwise. It claimed older uvicorn picks
+    # the LEFTMOST X-Forwarded-For entry and that this pin is what keeps the
+    # relay safe. Measured across twelve releases from 0.11.8 to 0.52.4, none of
+    # them does; the claim was invented and then built on, here and in the docs
+    # and in an error message telling operators to upgrade.
+    #
+    # What protects the relay is `parse_trusted_proxy` refusing networks,
+    # wildcards, unspecified and IPv4-mapped addresses, plus
+    # `relay.require_forwarded_for_support()`, which runs the middleware once
+    # against a two-entry header and reads which entry came back. A version
+    # number is exactly the kind of fact that is easy to be confidently wrong
+    # about, and the comment this replaces is the proof. So is a private symbol
+    # -- that check first asked whether `_TrustedHosts.get_trusted_client_host`
+    # existed, and uvicorn 0.52.4 had renamed it, so a correct version was
+    # refused.
+    "uvicorn[standard]>=0.30.2",
+    "pydantic>=2.0",
+    "pydantic-settings>=2.0",
+    "httpx>=0.27",
+    "Pillow>=10.0",
+    "PyJWT>=2.8",
+    "redis>=5.0",
+    "cryptography>=43.0",
+    # Declared explicitly, not left to `uvicorn[standard]`. Group relays
+    # need a WebSocket CLIENT (`worker_agent/p2p/relay_client.py`), and
+    # relying on an extra of another package to supply it means a machine
+    # behind NAT discovers at connect time that it cannot reach its group.
+    "websockets>=12.0",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+# respx and uvicorn were used by the test suite for a long time without being
+# declared, so a clean checkout failed at the moment a test first reached them
+# rather than at install. Pin ruff to a single version: it moves rules in and
+# out of its default set between releases, and an unpinned linter turns a
+# blocking gate red on a morning when nobody touched the code.
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=4.1",
+    "httpx>=0.27",
+    "respx>=0.21",
+    "uvicorn>=0.30.2",
+    "ruff==0.15.12",
+]
+music = ["librosa>=0.10", "soundfile>=0.12", "numpy>=1.24"]
+
+# Explicit, because automatic discovery cannot work in this repository: the
+# checkout also contains the vendored engine (`Wan2GP/`), `thirdparty/` and
+# `dist/`, and setuptools refuses to guess between that many top-level
+# candidates. So `pip install -e .` -- the command this repo's CLAUDE.md tells
+# people to run -- had nothing to go on.
+[tool.setuptools]
+packages = ["app", "runtimes", "services", "worker_agent", "worker_gui"]
+py-modules = ["launcher", "launcher_gui", "launcher_ui", "model_manager"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+# The vendored engine and third-party trees are not ours to lint. Excluded by
+# name rather than by scoping every invocation, so `ruff check .` and CI agree.
+extend-exclude = ["Wan2GP", "thirdparty", "dist", "runtimes/__pycache__"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "B", "C4", "UP"]
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_functions = ["test_*"]
+addopts = ["-v", "--strict-markers", "--asyncio-mode=auto"]
+asyncio_mode = "auto"
+markers = [
+    # `Wan2GP/` is gitignored, so it is on a developer machine and a worker and
+    # never in a CI checkout. Tests that read the engine carry this marker;
+    # tests/conftest.py skips them when the tree is absent. See that file for
+    # why a suite that is green here and red on the build server is not a gate.
+    "needs_engine_tree: reads the vendored Wan2GP/ engine tree",
+]
