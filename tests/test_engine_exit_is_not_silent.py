@@ -93,6 +93,12 @@ def test_the_pin_is_readable_from_the_engine_actually_vendored_here():
         pytest.skip("the Wan2GP engine is not vendored in this checkout")
 
     source = wgp.read_text(encoding="utf-8", errors="replace")
+    if "target_mmgp_version" not in source:
+        # WanGP 21.01 bundles mmgp and pins nothing. The regex cannot miss a
+        # pin that is not there; it could only miss one written differently,
+        # which the substring check above would still have caught.
+        assert (wgp.parent / "mmgp" / "__init__.py").is_file()
+        return
     found = re.search(r'^target_mmgp_version\s*=\s*["\']([^"\']+)["\']', source, re.M)
     assert found is not None, "wgp.py no longer declares target_mmgp_version as expected"
     assert re.fullmatch(r"[\d.]+", found.group(1))
@@ -107,7 +113,18 @@ def test_the_engine_still_ends_the_process_on_a_mismatch():
     if not wgp.is_file():
         pytest.skip("the Wan2GP engine is not vendored in this checkout")
 
-    lines = wgp.read_text(encoding="utf-8", errors="replace").splitlines()
+    source = wgp.read_text(encoding="utf-8", errors="replace")
+    if "target_mmgp_version" not in source:
+        # WanGP 21.01: mmgp ships inside the tree (`Wan2GP/mmgp`) and the exact
+        # pin with its `exit()` is gone, so there is no mismatch left to die
+        # on. The pre-flight must then say nothing at all.
+        assert (wgp.parent / "mmgp" / "__init__.py").is_file(), (
+            "no mmgp pin and no bundled mmgp — where does the engine get it from now?"
+        )
+        assert bootstrap._assert_mmgp_matches(str(wgp.parent)) is None
+        return
+
+    lines = source.splitlines()
     window = "\n".join(lines[165:180])
     assert "target_mmgp_version" in window
     assert "exit()" in window, "upstream may have stopped killing the process — recheck the guard"

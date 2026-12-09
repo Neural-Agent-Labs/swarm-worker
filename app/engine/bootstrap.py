@@ -45,6 +45,22 @@ class _GrMeta(type):
     def __getattr__(cls, name: str):
         return _GrCallable()
 
+    def __setattr__(cls, name: str, value) -> None:
+        # Every stubbed gradio name (`gr.Tabs`, `gr.Button`, ...) is this one
+        # shared class, so an upstream monkeypatch such as WanGP 21.01's
+        # `gr.Tabs.__init__ = ...` (shared/utils/plugins.py) would otherwise
+        # rewrite the constructor of *every* stub at once. Absorb assignments
+        # onto the shared class; subclasses upstream defines keep normal
+        # class attributes.
+        if cls.__dict__.get("_gr_shared_stub", False):
+            return
+        type.__setattr__(cls, name, value)
+
+    def __delattr__(cls, name: str) -> None:
+        if cls.__dict__.get("_gr_shared_stub", False):
+            return
+        type.__delattr__(cls, name)
+
 
 class _GrCallable(metaclass=_GrMeta):
     """A universal no-op callable that returns itself on every operation.
@@ -54,6 +70,8 @@ class _GrCallable(metaclass=_GrMeta):
     another ``_GrCallable`` or a sensible default.
     """
 
+    _gr_shared_stub = True  # read by _GrMeta.__setattr__; subclasses do not inherit it via __dict__
+
     def __init__(self, *args, **kwargs):
         pass
 
@@ -61,7 +79,24 @@ class _GrCallable(metaclass=_GrMeta):
         return _GrCallable()
 
     def __getattr__(self, name: str):
+        # `functools.wraps(stub)` copies these and insists on strings
+        # (WanGP 21.01 `gradio_queue_wakeup_patch`: `@wraps(routes.App.create_app)`).
+        if name in ("__name__", "__qualname__"):
+            return "GradioStub"
+        if name == "__annotations__":
+            return {}
+        if name == "__type_params__":
+            return ()
         return _GrCallable()
+
+    def __mro_entries__(self, bases):
+        # An instance used as a base class (WanGP 21.01:
+        # `class X(Mixin, ranged_response.RangedFileResponse)`, where the
+        # second name resolves through `_GrMeta` to an instance) stands in
+        # for the stub class. Without this, the catch-all `__getattr__`
+        # answers `__mro_entries__` with a stub instead of a tuple and the
+        # engine dies at import.
+        return (_GrCallable,)
 
     def __enter__(self):
         return self
@@ -180,7 +215,9 @@ def _build_gradio_stub() -> types.ModuleType:
     gr.set_static_paths = _GrCallable()
 
     # Themes
-    themes_mod = types.ModuleType("gradio.themes")
+    # Catch-all like every other stub module: WanGP 21.01 reads
+    # `gr.themes.colors.Color` at import, a name the fixed list below never had.
+    themes_mod = _StubModule("gradio.themes")
     themes_mod.__path__ = []
     themes_mod.__file__ = _stub_file
     themes_mod.__spec__ = importlib.machinery.ModuleSpec("gradio.themes", None, origin=_stub_file)
@@ -268,6 +305,47 @@ def _build_gradio_stub() -> types.ModuleType:
     return gr
 
 
+def _install_gradio_stub() -> None:
+    gr_stub = _build_gradio_stub()
+    sys.modules["gradio"] = gr_stub
+    # Also register submodule references — wgp.py imports deeply
+    sys.modules["gradio.themes"] = gr_stub.themes
+    sys.modules["gradio.themes.utils"] = gr_stub.themes.utils
+    sys.modules["gradio.themes.utils.sizes"] = gr_stub.themes.utils.sizes
+    sys.modules["gradio.themes.utils.sizes.Size"] = gr_stub.themes.utils.sizes.Size
+
+
+def _import_real_gradio() -> types.ModuleType:
+    return importlib.import_module("gradio")
+
+
+def _gradio_for_the_engine() -> str:
+    """Make `import gradio` resolve before wgp.py runs; return "real" or "stub".
+
+    The real package when this interpreter has it: that is upstream's own
+    headless path (`shared/api.py`), and from WanGP 21.01 on `wgp.py` installs
+    patches into gradio *internals* at import (`routes.App.create_app`,
+    `routes.BUILD_PATH_LIB`, `gr.Tabs.__init__`, ...) that a no-op stub can
+    only chase one re-vendor at a time. The stub stays for interpreters
+    without gradio, and `NAL_WAN2GP_GRADIO_STUB=1` forces it.
+    """
+    existing = sys.modules.get("gradio")
+    if existing is not None:
+        return "stub" if isinstance(existing, _StubModule) else "real"
+
+    if os.environ.get("NAL_WAN2GP_GRADIO_STUB", "").strip() != "1":
+        try:
+            _import_real_gradio()
+            return "real"
+        except Exception:  # noqa: BLE001 - any failure to import means: use the stub
+            logger.warning("real gradio is not importable here; using the headless stub", exc_info=True)
+            for k in [k for k in sys.modules if k == "gradio" or k.startswith("gradio.")]:
+                del sys.modules[k]
+
+    _install_gradio_stub()
+    return "stub"
+
+
 # ---------------------------------------------------------------------------
 # Engine Initialization
 # ---------------------------------------------------------------------------
@@ -315,14 +393,10 @@ def init_wgp(
         # gets the chance. See `_assert_mmgp_matches`.
         _assert_mmgp_matches(resolved)
 
-        # Step 1: Inject gradio stub BEFORE import
-        gr_stub = _build_gradio_stub()
-        sys.modules["gradio"] = gr_stub
-        # Also register submodule references — wgp.py imports deeply
-        sys.modules["gradio.themes"] = gr_stub.themes
-        sys.modules["gradio.themes.utils"] = gr_stub.themes.utils
-        sys.modules["gradio.themes.utils.sizes"] = gr_stub.themes.utils.sizes
-        sys.modules["gradio.themes.utils.sizes.Size"] = gr_stub.themes.utils.sizes.Size
+        # Step 1: gradio BEFORE import — the real one when this interpreter
+        # has it, the stub otherwise. See `_gradio_for_the_engine`.
+        gradio_kind = _gradio_for_the_engine()
+        logger.info("gradio for the engine: %s", gradio_kind)
 
         # Step 2: Patch sys.argv for wgp.py argparse
         original_argv = sys.argv[:]
@@ -446,15 +520,7 @@ def ensure_wgp_path(wan2gp_path: str) -> str:
         sys.path.insert(0, resolved)
         logger.info("Added WanGP to sys.path: %s", resolved)
 
-    # Inject gradio stub if needed
-    if "gradio" not in sys.modules:
-        gr_stub = _build_gradio_stub()
-        sys.modules["gradio"] = gr_stub
-        sys.modules["gradio.themes"] = gr_stub.themes
-        sys.modules["gradio.themes.utils"] = gr_stub.themes.utils
-        sys.modules["gradio.themes.utils.sizes"] = gr_stub.themes.utils.sizes
-        sys.modules["gradio.themes.utils.sizes.Size"] = gr_stub.themes.utils.sizes.Size
-        logger.debug("Injected gradio stub into sys.modules")
+    _gradio_for_the_engine()
 
     return resolved
 

@@ -1,138 +1,6 @@
 {
-  "engine_version": "12.53",
+  "engine_version": "21.01",
   "models": {
-    "__shared__": {
-      "files": [
-        {
-          "kind": "file",
-          "path": "ckpts/pose/dw-ll_ucoco_384.onnx",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/pose/dw-ll_ucoco_384.onnx"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/pose/yolox_l.onnx",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/pose/yolox_l.onnx"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/scribble/netG_A_latest.pth",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/scribble/netG_A_latest.pth"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/flow/raft-things.pth",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/flow/raft-things.pth"
-        },
-        {
-          "any_of": [
-            "ckpts/depth/depth_anything_v2_vitb.pth",
-            "ckpts/depth/depth_anything_v3_metric_large_bf16.safetensors"
-          ],
-          "kind": "file",
-          "path": "ckpts/depth/depth_anything_v2_vitl.pth",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/depth/depth_anything_v2_vitl.pth"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/wav2vec/config.json",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/wav2vec/config.json"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/wav2vec/feature_extractor_config.json",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/wav2vec/feature_extractor_config.json"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/wav2vec/model.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/wav2vec/model.safetensors"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/wav2vec/preprocessor_config.json",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/wav2vec/preprocessor_config.json"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/wav2vec/special_tokens_map.json",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/wav2vec/special_tokens_map.json"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/wav2vec/tokenizer_config.json",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/wav2vec/tokenizer_config.json"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/wav2vec/vocab.json",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/wav2vec/vocab.json"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/chinese-wav2vec2-base/config.json",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/chinese-wav2vec2-base/config.json"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/chinese-wav2vec2-base/pytorch_model.bin",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/chinese-wav2vec2-base/pytorch_model.bin"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/chinese-wav2vec2-base/preprocessor_config.json",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/chinese-wav2vec2-base/preprocessor_config.json"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/roformer/model_bs_roformer_ep_317_sdr_12.9755.ckpt",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/roformer/model_bs_roformer_ep_317_sdr_12.9755.ckpt"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/roformer/model_bs_roformer_ep_317_sdr_12.9755.yaml",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/roformer/model_bs_roformer_ep_317_sdr_12.9755.yaml"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/roformer/download_checks.json",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/roformer/download_checks.json"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/pyannote/pyannote_model_wespeaker-voxceleb-resnet34-LM.bin",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/pyannote/pyannote_model_wespeaker-voxceleb-resnet34-LM.bin"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/pyannote/pytorch_model_segmentation-3.0.bin",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/pyannote/pytorch_model_segmentation-3.0.bin"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/det_align/detface.pt",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/det_align/detface.pt"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/mask/sam_vit_h_4b8939_fp16.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/mask/sam_vit_h_4b8939_fp16.safetensors"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/mask/matanyone.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/mask/matanyone.safetensors"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/mask/config.json",
-          "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/mask/config.json"
-        }
-      ],
-      "sources": {
-        "preprocessing/matanyone/utils/model_assets.py": "66af90379c551797d8e5396862c6c6725c738ef69067905a5b0b03bbba87f0b7",
-        "wgp.py": "671221089d2a97afa3ff9775b879b83f76a02ffbefe8b43b582d1621a4788fd4"
-      }
-    },
     "animate2_distilled": {
       "files": [
         {
@@ -209,7 +77,8 @@
       ],
       "sources": {
         "defaults/animate2_distilled.json": "66a3299c7c03c4c8376f7da45dcaf1db233fa0c4b0bf6740460730dcfb79d769",
-        "models/wan/wan_handler.py": "a71886d22ed40a5867923d9bdd968231f0e331c3b47bd5b283ad554da1f6f22d"
+        "models/wan/infos.py": "9cf23753b85ec6796835e18e20537c90557b94074a5810e132883bc85c0f7307",
+        "models/wan/wan_handler.py": "9c7e002304b03f3d46977fbae7d044b9beffe963b082212113e7efa7397f3898"
       }
     },
     "bitnet_embed": {
@@ -309,7 +178,8 @@
       ],
       "sources": {
         "defaults/flux_dev_kontext.json": "469e1abb98e6e4d75e264c4239d548cfc663559ad9fc42fc848e8d77426485e8",
-        "models/flux/flux_handler.py": "0472cdda40e262e4ab264dbd9201245e3f90aed5b51b46c899bbf0b816929076"
+        "models/flux/flux_handler.py": "04f9c2160aaa35c8da716f6163ff9134b8aa3d751f4e1846790dbac4b850842f",
+        "models/flux/infos.py": "54b50b0c30d90ab6366a16439289f5c04508a0e5102472d5b916af1796663f2e"
       }
     },
     "flux_schnell": {
@@ -398,7 +268,8 @@
       ],
       "sources": {
         "defaults/flux_schnell.json": "db710feb101cab1879b692ef5146030b09564c934a7c45837a96ef2741f8fbd3",
-        "models/flux/flux_handler.py": "0472cdda40e262e4ab264dbd9201245e3f90aed5b51b46c899bbf0b816929076"
+        "models/flux/flux_handler.py": "04f9c2160aaa35c8da716f6163ff9134b8aa3d751f4e1846790dbac4b850842f",
+        "models/flux/infos.py": "54b50b0c30d90ab6366a16439289f5c04508a0e5102472d5b916af1796663f2e"
       }
     },
     "hidream_o1": {
@@ -464,7 +335,8 @@
       ],
       "sources": {
         "defaults/hidream_o1.json": "5abc79d69183cbbcbc0715b443b648c5f9acece18ad34f4a5f64a51ac9a1263b",
-        "models/hidream/hidream_handler.py": "9f4410d08661dd48b2bdba2dcdf87da6735a972683a5bec1da99a651490f8b93"
+        "models/hidream/hidream_handler.py": "9837bbb671409b0f0934f9b791cba4ad8d7fcb6b07ab1a8ae89147cc8fd04c88",
+        "models/hidream/infos.py": "e38eb46c31046a4593cce0680ccc58cddd1e3429c2bb4e3de741b2042b665a2d"
       }
     },
     "ltx2_25_22B": {
@@ -479,8 +351,8 @@
         },
         {
           "kind": "file",
-          "path": "ckpts/ltx-2.3-22b-ic-lora-hdr-scene-emb.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.3-22b-ic-lora-hdr-scene-emb.safetensors"
+          "path": "ckpts/ltx-2.5-22b-ic-lora-sdr-to-hdr-scene-emb.safetensors",
+          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b-ic-lora-sdr-to-hdr-scene-emb.safetensors"
         },
         {
           "any_of": [
@@ -522,21 +394,6 @@
         },
         {
           "kind": "file",
-          "path": "ckpts/ltx-2.5-22b_video_embeddings_connector_bf16.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_video_embeddings_connector_bf16.safetensors"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/ltx-2.5-22b_audio_embeddings_connector_bf16.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_audio_embeddings_connector_bf16.safetensors"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/ltx-2.5-22b_diffusion_video_vae_bf16.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_diffusion_video_vae_bf16.safetensors"
-        },
-        {
-          "kind": "file",
           "path": "ckpts/ltx-2.5-22b_video_embeddings_connector_int8_convrot.safetensors",
           "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_video_embeddings_connector_int8_convrot.safetensors"
         },
@@ -544,6 +401,11 @@
           "kind": "file",
           "path": "ckpts/ltx-2.5-22b_audio_embeddings_connector_int8_convrot.safetensors",
           "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_audio_embeddings_connector_int8_convrot.safetensors"
+        },
+        {
+          "kind": "file",
+          "path": "ckpts/ltx-2.5-22b_diffusion_video_vae_bf16.safetensors",
+          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_diffusion_video_vae_bf16.safetensors"
         },
         {
           "kind": "file",
@@ -567,9 +429,9 @@
         }
       ],
       "sources": {
-        "defaults/ltx2_25_22B.json": "dcfdc6562eeea9205c8acdb1a7a1d94adc347837f4708cc055b50f8f76899128",
-        "models/ltx2/infos.py": "d32bd77be992c11de8af7f0c4ee2c2e73b7430ebe6cd840a0e7ac959b327d73b",
-        "models/ltx2/ltx2_handler.py": "ef989a4da77b4e10b9da4071532e55e7e81f61ff86d6b595e9900d19e7051c51"
+        "defaults/ltx2_25_22B.json": "21a38e537d82f0582738c0891e8fb9fa831c69560bc8982157c508307d0c4c04",
+        "models/ltx2/infos.py": "b7ecd9c30f6e3f465857f50eaf811ff5018a589fbd41fe93fd7b679e104acdb0",
+        "models/ltx2/ltx2_handler.py": "935fd4278665f9f630e393875b531d3238999bab3eb496f66d38ea10f35bf0a9"
       }
     },
     "ltx2_25_22B_distilled": {
@@ -584,8 +446,8 @@
         },
         {
           "kind": "file",
-          "path": "ckpts/ltx-2.3-22b-ic-lora-hdr-scene-emb.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.3-22b-ic-lora-hdr-scene-emb.safetensors"
+          "path": "ckpts/ltx-2.5-22b-ic-lora-sdr-to-hdr-scene-emb.safetensors",
+          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b-ic-lora-sdr-to-hdr-scene-emb.safetensors"
         },
         {
           "any_of": [
@@ -624,21 +486,6 @@
           "kind": "file",
           "path": "ckpts/ltx-2.5-22b_text_embedding_projection_bf16.safetensors",
           "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_text_embedding_projection_bf16.safetensors"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/ltx-2.5-22b_video_embeddings_connector_bf16.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_video_embeddings_connector_bf16.safetensors"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/ltx-2.5-22b_audio_embeddings_connector_bf16.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_audio_embeddings_connector_bf16.safetensors"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/ltx-2.5-22b_diffusion_video_vae_bf16.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_diffusion_video_vae_bf16.safetensors"
         },
         {
           "kind": "file",
@@ -652,6 +499,11 @@
         },
         {
           "kind": "file",
+          "path": "ckpts/ltx-2.5-22b_diffusion_video_vae_bf16.safetensors",
+          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_diffusion_video_vae_bf16.safetensors"
+        },
+        {
+          "kind": "file",
           "path": "ckpts/gemma4-12b-ltx-v1/config.json",
           "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/gemma4-12b-ltx-v1/config.json"
         },
@@ -672,10 +524,10 @@
         }
       ],
       "sources": {
-        "defaults/ltx2_25_22B.json": "dcfdc6562eeea9205c8acdb1a7a1d94adc347837f4708cc055b50f8f76899128",
+        "defaults/ltx2_25_22B.json": "21a38e537d82f0582738c0891e8fb9fa831c69560bc8982157c508307d0c4c04",
         "defaults/ltx2_25_22B_distilled.json": "69e18cf81b507e29e6f33146e06c117cac2c85ab9ecc62bf4c896dc3e00e4650",
-        "models/ltx2/infos.py": "d32bd77be992c11de8af7f0c4ee2c2e73b7430ebe6cd840a0e7ac959b327d73b",
-        "models/ltx2/ltx2_handler.py": "ef989a4da77b4e10b9da4071532e55e7e81f61ff86d6b595e9900d19e7051c51"
+        "models/ltx2/infos.py": "b7ecd9c30f6e3f465857f50eaf811ff5018a589fbd41fe93fd7b679e104acdb0",
+        "models/ltx2/ltx2_handler.py": "935fd4278665f9f630e393875b531d3238999bab3eb496f66d38ea10f35bf0a9"
       }
     },
     "ltx2_25_22B_distilled_nvfp4": {
@@ -687,8 +539,8 @@
         },
         {
           "kind": "file",
-          "path": "ckpts/ltx-2.3-22b-ic-lora-hdr-scene-emb.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.3-22b-ic-lora-hdr-scene-emb.safetensors"
+          "path": "ckpts/ltx-2.5-22b-ic-lora-sdr-to-hdr-scene-emb.safetensors",
+          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b-ic-lora-sdr-to-hdr-scene-emb.safetensors"
         },
         {
           "any_of": [
@@ -730,13 +582,13 @@
         },
         {
           "kind": "file",
-          "path": "ckpts/ltx-2.5-22b_video_embeddings_connector_nvfp4_bf16.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_video_embeddings_connector_nvfp4_bf16.safetensors"
+          "path": "ckpts/ltx-2.5-22b_video_embeddings_connector_int8_convrot.safetensors",
+          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_video_embeddings_connector_int8_convrot.safetensors"
         },
         {
           "kind": "file",
-          "path": "ckpts/ltx-2.5-22b_audio_embeddings_connector_nvfp4_bf16.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_audio_embeddings_connector_nvfp4_bf16.safetensors"
+          "path": "ckpts/ltx-2.5-22b_audio_embeddings_connector_int8_convrot.safetensors",
+          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_audio_embeddings_connector_int8_convrot.safetensors"
         },
         {
           "kind": "file",
@@ -765,10 +617,10 @@
         }
       ],
       "sources": {
-        "defaults/ltx2_25_22B.json": "dcfdc6562eeea9205c8acdb1a7a1d94adc347837f4708cc055b50f8f76899128",
+        "defaults/ltx2_25_22B.json": "21a38e537d82f0582738c0891e8fb9fa831c69560bc8982157c508307d0c4c04",
         "defaults/ltx2_25_22B_distilled_nvfp4.json": "587daa55a38202f86f801f3ce5a923c8980eab140ab24f7c8728ac44a785ddd1",
-        "models/ltx2/infos.py": "d32bd77be992c11de8af7f0c4ee2c2e73b7430ebe6cd840a0e7ac959b327d73b",
-        "models/ltx2/ltx2_handler.py": "ef989a4da77b4e10b9da4071532e55e7e81f61ff86d6b595e9900d19e7051c51"
+        "models/ltx2/infos.py": "b7ecd9c30f6e3f465857f50eaf811ff5018a589fbd41fe93fd7b679e104acdb0",
+        "models/ltx2/ltx2_handler.py": "935fd4278665f9f630e393875b531d3238999bab3eb496f66d38ea10f35bf0a9"
       }
     },
     "ltx2_25_22B_distilled_w4a8": {
@@ -780,8 +632,8 @@
         },
         {
           "kind": "file",
-          "path": "ckpts/ltx-2.3-22b-ic-lora-hdr-scene-emb.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.3-22b-ic-lora-hdr-scene-emb.safetensors"
+          "path": "ckpts/ltx-2.5-22b-ic-lora-sdr-to-hdr-scene-emb.safetensors",
+          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b-ic-lora-sdr-to-hdr-scene-emb.safetensors"
         },
         {
           "any_of": [
@@ -823,13 +675,13 @@
         },
         {
           "kind": "file",
-          "path": "ckpts/ltx-2.5-22b_video_embeddings_connector_bf16.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_video_embeddings_connector_bf16.safetensors"
+          "path": "ckpts/ltx-2.5-22b_video_embeddings_connector_int8_convrot.safetensors",
+          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_video_embeddings_connector_int8_convrot.safetensors"
         },
         {
           "kind": "file",
-          "path": "ckpts/ltx-2.5-22b_audio_embeddings_connector_bf16.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_audio_embeddings_connector_bf16.safetensors"
+          "path": "ckpts/ltx-2.5-22b_audio_embeddings_connector_int8_convrot.safetensors",
+          "url": "https://huggingface.co/DeepBeepMeep/LTX-2/resolve/main/ltx-2.5-22b_audio_embeddings_connector_int8_convrot.safetensors"
         },
         {
           "kind": "file",
@@ -858,10 +710,10 @@
         }
       ],
       "sources": {
-        "defaults/ltx2_25_22B.json": "dcfdc6562eeea9205c8acdb1a7a1d94adc347837f4708cc055b50f8f76899128",
-        "defaults/ltx2_25_22B_distilled_w4a8.json": "ab5ea9002779a307f28d577b0970f166fc25e7132b798055fff10306f626b327",
-        "models/ltx2/infos.py": "d32bd77be992c11de8af7f0c4ee2c2e73b7430ebe6cd840a0e7ac959b327d73b",
-        "models/ltx2/ltx2_handler.py": "ef989a4da77b4e10b9da4071532e55e7e81f61ff86d6b595e9900d19e7051c51"
+        "defaults/ltx2_25_22B.json": "21a38e537d82f0582738c0891e8fb9fa831c69560bc8982157c508307d0c4c04",
+        "defaults/ltx2_25_22B_distilled_w4a8.json": "843d45225d75ca5a9d3c9bbf42e7c24ee06b879e2af379715505c2eb4f259de4",
+        "models/ltx2/infos.py": "b7ecd9c30f6e3f465857f50eaf811ff5018a589fbd41fe93fd7b679e104acdb0",
+        "models/ltx2/ltx2_handler.py": "935fd4278665f9f630e393875b531d3238999bab3eb496f66d38ea10f35bf0a9"
       }
     },
     "minimax_h3_ref2va_pruned": {
@@ -916,11 +768,16 @@
           "kind": "file",
           "path": "ckpts/Qwen3-VL-32B-Instruct/vocab.json",
           "url": "https://huggingface.co/DeepBeepMeep/MiniMax-H3/resolve/main/Qwen3-VL-32B-Instruct/vocab.json"
+        },
+        {
+          "kind": "file",
+          "path": "ckpts/minimax_h3/minimax_h3_latent_upscaler_3d_bf16.safetensors",
+          "url": "https://huggingface.co/DeepBeepMeep/MiniMax-H3/resolve/main/minimax_h3/minimax_h3_latent_upscaler_3d_bf16.safetensors"
         }
       ],
       "sources": {
         "defaults/minimax_h3_ref2va_pruned.json": "72470e22e24d162c6a51400df260b847a1daf51163c814223adcdc26bebf910b",
-        "models/minimax_h3/minimax_h3_handler.py": "939f040132bb2002df660639efb03987e38ba0d0773f0d08fa3a85406d5dbf18"
+        "models/minimax_h3/minimax_h3_handler.py": "0df4fffc124741cb72c0f0a4e74cbbfa09b693957f6dd90806fa6fa2df139f49"
       }
     },
     "qwen_image_edit_20B": {
@@ -948,16 +805,6 @@
         },
         {
           "kind": "file",
-          "path": "ckpts/qwen_vae.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/Qwen_image/resolve/main/qwen_vae.safetensors"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/qwen_vae_config.json",
-          "url": "https://huggingface.co/DeepBeepMeep/Qwen_image/resolve/main/qwen_vae_config.json"
-        },
-        {
-          "kind": "file",
           "path": "ckpts/Qwen2.5-VL-7B-Instruct/merges.txt",
           "url": "https://huggingface.co/DeepBeepMeep/Qwen_image/resolve/main/Qwen2.5-VL-7B-Instruct/merges.txt"
         },
@@ -993,13 +840,24 @@
         },
         {
           "kind": "file",
+          "path": "ckpts/qwen_vae.safetensors",
+          "url": "https://huggingface.co/DeepBeepMeep/Qwen_image/resolve/main/qwen_vae.safetensors"
+        },
+        {
+          "kind": "file",
+          "path": "ckpts/qwen_vae_config.json",
+          "url": "https://huggingface.co/DeepBeepMeep/Qwen_image/resolve/main/qwen_vae_config.json"
+        },
+        {
+          "kind": "file",
           "path": "ckpts/Wan2.1_VAE_upscale2x_imageonly_real_v1.safetensors",
           "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/Wan2.1_VAE_upscale2x_imageonly_real_v1.safetensors"
         }
       ],
       "sources": {
-        "defaults/qwen_image_edit_20B.json": "142faa5b0672307fb3d73071966b93910719ce4d56b8b309b041d813371b1f08",
-        "models/qwen/qwen_handler.py": "b125e70fe5fa6557c143ca743905e6d139b46cee7c714e24a3712a36182d4377"
+        "defaults/qwen_image_edit_20B.json": "475e705e246c2c05ef6edbb1d4ac3fe57109a9fb0b5e2205e36935e9c93c35b2",
+        "models/qwen/infos.py": "2f8357dc1fa41960f834ee6f5e46ef0a311dda65f27af865285676be67295527",
+        "models/qwen/qwen_handler.py": "980a0633c56a1ef2624855c47c449c62cfd6641720b6ad5a0be9be1e1dee8831"
       }
     },
     "qwen_image_edit_plus2_20B": {
@@ -1027,16 +885,6 @@
         },
         {
           "kind": "file",
-          "path": "ckpts/qwen_vae.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/Qwen_image/resolve/main/qwen_vae.safetensors"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/qwen_vae_config.json",
-          "url": "https://huggingface.co/DeepBeepMeep/Qwen_image/resolve/main/qwen_vae_config.json"
-        },
-        {
-          "kind": "file",
           "path": "ckpts/Qwen2.5-VL-7B-Instruct/merges.txt",
           "url": "https://huggingface.co/DeepBeepMeep/Qwen_image/resolve/main/Qwen2.5-VL-7B-Instruct/merges.txt"
         },
@@ -1072,14 +920,25 @@
         },
         {
           "kind": "file",
+          "path": "ckpts/qwen_vae.safetensors",
+          "url": "https://huggingface.co/DeepBeepMeep/Qwen_image/resolve/main/qwen_vae.safetensors"
+        },
+        {
+          "kind": "file",
+          "path": "ckpts/qwen_vae_config.json",
+          "url": "https://huggingface.co/DeepBeepMeep/Qwen_image/resolve/main/qwen_vae_config.json"
+        },
+        {
+          "kind": "file",
           "path": "ckpts/Wan2.1_VAE_upscale2x_imageonly_real_v1.safetensors",
           "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/Wan2.1_VAE_upscale2x_imageonly_real_v1.safetensors"
         }
       ],
       "sources": {
-        "defaults/qwen_image_edit_20B.json": "142faa5b0672307fb3d73071966b93910719ce4d56b8b309b041d813371b1f08",
-        "defaults/qwen_image_edit_plus2_20B.json": "064b2dc7c9e4ecca3635ea712b91fa08d1060498a0554c98b4e4e8425f9696ab",
-        "models/qwen/qwen_handler.py": "b125e70fe5fa6557c143ca743905e6d139b46cee7c714e24a3712a36182d4377"
+        "defaults/qwen_image_edit_20B.json": "475e705e246c2c05ef6edbb1d4ac3fe57109a9fb0b5e2205e36935e9c93c35b2",
+        "defaults/qwen_image_edit_plus2_20B.json": "940bdf332dc6fe61a514702a3a2debfb4f2f34763b22f07169daeb7bc07f1273",
+        "models/qwen/infos.py": "2f8357dc1fa41960f834ee6f5e46ef0a311dda65f27af865285676be67295527",
+        "models/qwen/qwen_handler.py": "980a0633c56a1ef2624855c47c449c62cfd6641720b6ad5a0be9be1e1dee8831"
       }
     },
     "qwen_image_edit_plus_20B_nunchaku_r128_int4": {
@@ -1104,16 +963,6 @@
         },
         {
           "kind": "file",
-          "path": "ckpts/qwen_vae.safetensors",
-          "url": "https://huggingface.co/DeepBeepMeep/Qwen_image/resolve/main/qwen_vae.safetensors"
-        },
-        {
-          "kind": "file",
-          "path": "ckpts/qwen_vae_config.json",
-          "url": "https://huggingface.co/DeepBeepMeep/Qwen_image/resolve/main/qwen_vae_config.json"
-        },
-        {
-          "kind": "file",
           "path": "ckpts/Qwen2.5-VL-7B-Instruct/merges.txt",
           "url": "https://huggingface.co/DeepBeepMeep/Qwen_image/resolve/main/Qwen2.5-VL-7B-Instruct/merges.txt"
         },
@@ -1149,14 +998,25 @@
         },
         {
           "kind": "file",
+          "path": "ckpts/qwen_vae.safetensors",
+          "url": "https://huggingface.co/DeepBeepMeep/Qwen_image/resolve/main/qwen_vae.safetensors"
+        },
+        {
+          "kind": "file",
+          "path": "ckpts/qwen_vae_config.json",
+          "url": "https://huggingface.co/DeepBeepMeep/Qwen_image/resolve/main/qwen_vae_config.json"
+        },
+        {
+          "kind": "file",
           "path": "ckpts/Wan2.1_VAE_upscale2x_imageonly_real_v1.safetensors",
           "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/Wan2.1_VAE_upscale2x_imageonly_real_v1.safetensors"
         }
       ],
       "sources": {
-        "defaults/qwen_image_edit_20B.json": "142faa5b0672307fb3d73071966b93910719ce4d56b8b309b041d813371b1f08",
-        "defaults/qwen_image_edit_plus_20B_nunchaku_r128_int4.json": "b1626b04e14fd0ba07525eb32db5a236bd5f1ad79e550562d68a47bc8f652ac9",
-        "models/qwen/qwen_handler.py": "b125e70fe5fa6557c143ca743905e6d139b46cee7c714e24a3712a36182d4377"
+        "defaults/qwen_image_edit_20B.json": "475e705e246c2c05ef6edbb1d4ac3fe57109a9fb0b5e2205e36935e9c93c35b2",
+        "defaults/qwen_image_edit_plus_20B_nunchaku_r128_int4.json": "30b5f453a1ff6a2468229e54b18b329d70845f26377a959fb0236ec668ea7b34",
+        "models/qwen/infos.py": "2f8357dc1fa41960f834ee6f5e46ef0a311dda65f27af865285676be67295527",
+        "models/qwen/qwen_handler.py": "980a0633c56a1ef2624855c47c449c62cfd6641720b6ad5a0be9be1e1dee8831"
       }
     },
     "z_image": {
@@ -1219,8 +1079,9 @@
         }
       ],
       "sources": {
-        "defaults/z_image.json": "059a52d2739fdf8bad83ade5b7c5cf77ee73cec22400a8d0061dbce45a870483",
-        "models/z_image/z_image_handler.py": "d0bddc0a2cfd834cade79c3e90b646c7b9147529ab9d8d15a392c930d4f1039f"
+        "defaults/z_image.json": "8f3aac23a2e740569ce98f68f26511b77572851e66758144f036636e14f998e4",
+        "models/z_image/infos.py": "02d15e6a7d0f777a2d9aa9bc6a8daa142d7ba60ebc9257b67e7cb2ecad5d4923",
+        "models/z_image/z_image_handler.py": "386217450a22b3f6e3616fb59d3c2b2bf8ebfc20acc0cfe0c50f35255716885f"
       }
     },
     "z_image_base": {
@@ -1283,8 +1144,9 @@
         }
       ],
       "sources": {
-        "defaults/z_image_base.json": "62a05f4b38e829f66f5215f86c4f5c6a5025d7aa06415b81da4d4bc230ec24e9",
-        "models/z_image/z_image_handler.py": "d0bddc0a2cfd834cade79c3e90b646c7b9147529ab9d8d15a392c930d4f1039f"
+        "defaults/z_image_base.json": "8b3339e26b1a79ab876aed8ad2f538ce8e97988515faa2410e8b023a48bcf83f",
+        "models/z_image/infos.py": "02d15e6a7d0f777a2d9aa9bc6a8daa142d7ba60ebc9257b67e7cb2ecad5d4923",
+        "models/z_image/z_image_handler.py": "386217450a22b3f6e3616fb59d3c2b2bf8ebfc20acc0cfe0c50f35255716885f"
       }
     },
     "z_image_control2_1": {
@@ -1347,9 +1209,10 @@
         }
       ],
       "sources": {
-        "defaults/z_image.json": "059a52d2739fdf8bad83ade5b7c5cf77ee73cec22400a8d0061dbce45a870483",
+        "defaults/z_image.json": "8f3aac23a2e740569ce98f68f26511b77572851e66758144f036636e14f998e4",
         "defaults/z_image_control2_1.json": "340ec05f5fc374b950aac8f7dea5cf75a9befdd3a1f4be94e2fcf628f11d73f3",
-        "models/z_image/z_image_handler.py": "d0bddc0a2cfd834cade79c3e90b646c7b9147529ab9d8d15a392c930d4f1039f"
+        "models/z_image/infos.py": "02d15e6a7d0f777a2d9aa9bc6a8daa142d7ba60ebc9257b67e7cb2ecad5d4923",
+        "models/z_image/z_image_handler.py": "386217450a22b3f6e3616fb59d3c2b2bf8ebfc20acc0cfe0c50f35255716885f"
       }
     }
   }

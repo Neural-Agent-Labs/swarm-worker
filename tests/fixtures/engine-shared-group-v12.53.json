@@ -1,0 +1,135 @@
+{
+  "engine_version": "12.53",
+  "__shared__": {
+    "files": [
+      {
+        "kind": "file",
+        "path": "ckpts/pose/dw-ll_ucoco_384.onnx",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/pose/dw-ll_ucoco_384.onnx"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/pose/yolox_l.onnx",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/pose/yolox_l.onnx"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/scribble/netG_A_latest.pth",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/scribble/netG_A_latest.pth"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/flow/raft-things.pth",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/flow/raft-things.pth"
+      },
+      {
+        "any_of": [
+          "ckpts/depth/depth_anything_v2_vitb.pth",
+          "ckpts/depth/depth_anything_v3_metric_large_bf16.safetensors"
+        ],
+        "kind": "file",
+        "path": "ckpts/depth/depth_anything_v2_vitl.pth",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/depth/depth_anything_v2_vitl.pth"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/wav2vec/config.json",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/wav2vec/config.json"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/wav2vec/feature_extractor_config.json",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/wav2vec/feature_extractor_config.json"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/wav2vec/model.safetensors",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/wav2vec/model.safetensors"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/wav2vec/preprocessor_config.json",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/wav2vec/preprocessor_config.json"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/wav2vec/special_tokens_map.json",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/wav2vec/special_tokens_map.json"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/wav2vec/tokenizer_config.json",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/wav2vec/tokenizer_config.json"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/wav2vec/vocab.json",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/wav2vec/vocab.json"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/chinese-wav2vec2-base/config.json",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/chinese-wav2vec2-base/config.json"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/chinese-wav2vec2-base/pytorch_model.bin",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/chinese-wav2vec2-base/pytorch_model.bin"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/chinese-wav2vec2-base/preprocessor_config.json",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/chinese-wav2vec2-base/preprocessor_config.json"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/roformer/model_bs_roformer_ep_317_sdr_12.9755.ckpt",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/roformer/model_bs_roformer_ep_317_sdr_12.9755.ckpt"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/roformer/model_bs_roformer_ep_317_sdr_12.9755.yaml",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/roformer/model_bs_roformer_ep_317_sdr_12.9755.yaml"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/roformer/download_checks.json",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/roformer/download_checks.json"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/pyannote/pyannote_model_wespeaker-voxceleb-resnet34-LM.bin",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/pyannote/pyannote_model_wespeaker-voxceleb-resnet34-LM.bin"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/pyannote/pytorch_model_segmentation-3.0.bin",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/pyannote/pytorch_model_segmentation-3.0.bin"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/det_align/detface.pt",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/det_align/detface.pt"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/mask/sam_vit_h_4b8939_fp16.safetensors",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/mask/sam_vit_h_4b8939_fp16.safetensors"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/mask/matanyone.safetensors",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/mask/matanyone.safetensors"
+      },
+      {
+        "kind": "file",
+        "path": "ckpts/mask/config.json",
+        "url": "https://huggingface.co/DeepBeepMeep/Wan2.1/resolve/main/mask/config.json"
+      }
+    ],
+    "sources": {
+      "preprocessing/matanyone/utils/model_assets.py": "66af90379c551797d8e5396862c6c6725c738ef69067905a5b0b03bbba87f0b7",
+      "wgp.py": "671221089d2a97afa3ff9775b879b83f76a02ffbefe8b43b582d1621a4788fd4"
+    }
+  }
+}

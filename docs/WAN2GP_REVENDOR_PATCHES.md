@@ -35,6 +35,36 @@ files and 28,772 deletions, because upstream has moved on since the merge.
 Against the merge's actual parent it is one added file. The pin uses the
 merge base for exactly this reason.
 
+## v21.01 (2026-12-09)
+
+**Upstream `Wan2GP/` files patched: NONE.** (Four re-vendors running.)
+
+270 upstream commits merged (`f4f59b39`, rollback `rollback/v12.53-4c97081`).
+The tree differs from `origin/main` by our two overlay files only.
+
+What changed for a re-vendor:
+
+- **The gradio stub is no longer the primary path.** 21.01 patches gradio
+  internals at import; the engine now imports the *real* gradio from
+  `Wan2GP/env` (`_gradio_for_the_engine` in `app/engine/bootstrap.py`). The stub
+  is a fallback and gained `__mro_entries__`, absorbed class assignments, a
+  catch-all `gradio.themes` and string `__name__`/`__annotations__` for
+  `functools.wraps`.
+- **mmgp is bundled** (`Wan2GP/mmgp`, 5.0.0) and `target_mmgp_version` is gone,
+  so the old `exit()`-on-mismatch trap no longer exists. Do not
+  `pip install mmgp` into the env; the engine root wins on `sys.path` anyway.
+- **No up-front shared preprocessor group.** `download_models` stopped
+  fetching pose/depth/flow/... before every generation;
+  `scripts/refresh_engine_files.py` records no `__shared__` entry for such a tree.
+- **Line endings.** The nested clone has `core.autocrlf=true`, so the overlay
+  files sit on disk as CRLF and the pin hashes those bytes; `engine-overlay/**`
+  is `-text`, so the committed copies are CRLF too. Re-pin from a tree whose
+  overlay files are checked out the same way.
+- LTX-2.5 needs ~2 GB of new int8 connectors plus a 12.6 MB scene embedding;
+  see the report.
+
+Full report: `docs/REVENDOR_2026-12-09-v21.01.md`.
+
 ## v12.53 (2026-08-17)
 
 **Upstream `Wan2GP/` files patched: NONE.** (Three re-vendors running.)

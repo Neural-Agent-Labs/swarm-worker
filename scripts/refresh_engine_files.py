@@ -121,6 +121,29 @@ def _curated_model_types() -> list[str]:
     return types
 
 
+def _up_front_shared_defs(wgp) -> list[dict[str, Any]] | None:
+    """The download definitions the engine fetches before ANY generation.
+
+    WanGP <= 12.53: `download_models` opened with
+    `process_files_def(**query_core_shared_model_files())` and the matanyone
+    definition, unconditionally, so those files belonged to every model and
+    were recorded under `__shared__`.
+
+    WanGP 21.01 removed that block: preprocessors are "optional assets ...
+    never a generation prerequisite" (`shared/utils/optional_assets.py`) and
+    each one is fetched by the feature that uses it. There is nothing the
+    engine fetches up front any more, so there is no `__shared__` group to
+    record -- None, and `model_manager` then offers no shared entry, which is
+    the true answer rather than a list of files no generation waits for.
+    """
+    if not hasattr(wgp, "query_core_shared_model_files"):
+        return None
+    return [
+        wgp.query_core_shared_model_files(),
+        wgp.query_matanyone_download_def(wgp.server_config),
+    ]
+
+
 def _boot_engine():
     """Import wgp with the headless gradio stub, exactly as the service does."""
     from app.engine.bootstrap import init_wgp
@@ -474,40 +497,36 @@ def build_snapshot() -> dict[str, Any]:
                 "files": _model_files(wgp, model_type),
                 "sources": _sources_for(wgp, model_type),
             }
-        # Both of these, because `download_models` fetches both in the same
-        # unconditional opening block (wgp.py:3586-3587) before it looks at
-        # which model was asked for. Recording only the first left matanyone
-        # for the engine to fetch through its own non-resuming downloader,
-        # which is the path this snapshot exists to keep it off.
-        #
-        # The matanyone definition reads `server_config`, so what lands here is
-        # the variant THIS machine is configured for. A worker configured for
-        # the other one still fetches its own; it just does not get it early.
-        shared = _download_def_entries(
-            [
-                wgp.query_core_shared_model_files(),
-                wgp.query_matanyone_download_def(wgp.server_config),
-            ]
-        )
-        deduped: list[dict[str, Any]] = []
-        seen: set[str] = set()
-        for entry in shared:
-            if entry["path"] in seen:
-                continue
-            seen.add(entry["path"])
-            deduped.append(entry)
+        shared_defs = _up_front_shared_defs(wgp)
+        if shared_defs is not None:
+            # Both of these, because `download_models` (WanGP <= 12.53) fetches
+            # both in the same unconditional opening block before it looks at
+            # which model was asked for. Recording only the first left
+            # matanyone for the engine to fetch through its own non-resuming
+            # downloader, which is the path this snapshot exists to keep it off.
+            #
+            # The matanyone definition reads `server_config`, so what lands
+            # here is the variant THIS machine is configured for.
+            shared = _download_def_entries(shared_defs)
+            deduped: list[dict[str, Any]] = []
+            seen: set[str] = set()
+            for entry in shared:
+                if entry["path"] in seen:
+                    continue
+                seen.add(entry["path"])
+                deduped.append(entry)
 
-        _widen_depth_variant(deduped)
+            _widen_depth_variant(deduped)
 
-        # Both files, so that editing either definition marks the group stale.
-        assets_rel = "preprocessing/matanyone/utils/model_assets.py"
-        models[_SHARED_KEY] = {
-            "files": deduped,
-            "sources": {
-                "wgp.py": _sha256(ENGINE_DIR / "wgp.py"),
-                assets_rel: _sha256(ENGINE_DIR / assets_rel),
-            },
-        }
+            # Both files, so that editing either definition marks the group stale.
+            assets_rel = "preprocessing/matanyone/utils/model_assets.py"
+            models[_SHARED_KEY] = {
+                "files": deduped,
+                "sources": {
+                    "wgp.py": _sha256(ENGINE_DIR / "wgp.py"),
+                    assets_rel: _sha256(ENGINE_DIR / assets_rel),
+                },
+            }
         models.update(external_groups())
     finally:
         os.chdir(previous_cwd)

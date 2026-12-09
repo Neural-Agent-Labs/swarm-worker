@@ -1,5 +1,14 @@
 """The twenty-one files we were leaving for the engine to fetch itself.
 
+WanGP 21.01 UPDATE: upstream removed the unconditional block quoted below.
+Preprocessors are now "optional assets ... never a generation prerequisite"
+(`shared/utils/optional_assets.py`), fetched by the feature that uses them, so
+on a 21.01 tree `refresh_engine_files.py` records no `__shared__` group and no
+"engine-shared" entry is offered (`test_a_tree_that_fetches_nothing_up_front_*`).
+The entry-building logic below still serves older trees, and is exercised
+against the frozen 12.53 group in `fixtures/engine-shared-group-v12.53.json`
+rather than against the committed snapshot, which no longer has one.
+
 `download_models` opens with
 
     if file_type == 0:
@@ -51,6 +60,12 @@ import model_manager as mm
 # something a test should assume about the module it is testing.
 ENGINE = mm.ENGINE_DIR
 
+# The shared group as WanGP 12.53 fetched it, frozen when 21.01 stopped
+# fetching anything up front. See the module docstring.
+_FROZEN_SHARED = json.loads(
+    (Path(__file__).parent / "fixtures" / "engine-shared-group-v12.53.json").read_text("utf-8")
+)
+
 
 @pytest.fixture
 def vouched_snapshot(monkeypatch):
@@ -68,6 +83,9 @@ def vouched_snapshot(monkeypatch):
     given a snapshot that vouches for the list, is the entry built correctly.
     """
     monkeypatch.setattr(mm, "_snapshot_is_fresh", lambda _entry: True)
+    snapshot = json.loads(mm.SNAPSHOT_FILE.read_text("utf-8"))
+    snapshot["models"]["__shared__"] = _FROZEN_SHARED["__shared__"]
+    monkeypatch.setattr(mm, "_snapshot_cache", snapshot)
     mm._freshness_cache.clear()
     yield
     mm._freshness_cache.clear()
@@ -95,8 +113,7 @@ def test_the_shared_group_becomes_a_downloadable_entry(vouched_snapshot):
 
 def test_every_file_the_snapshot_records_is_carried_over(vouched_snapshot):
     """No filtering, no sampling — the engine wants all of them."""
-    snapshot = json.loads(Path(mm.__file__).with_name("engine-model-files.json").read_text("utf-8"))
-    recorded = {f["path"] for f in snapshot["models"]["__shared__"]["files"]}
+    recorded = {f["path"] for f in mm._engine_snapshot()["models"]["__shared__"]["files"]}
 
     entry = mm._engine_shared_entry(needed=True)
     assert {f["path"] for f in entry["files"]} == recorded
@@ -173,10 +190,18 @@ def _wgp_source() -> str:
     return wgp.read_text(encoding="utf-8", errors="replace")
 
 
+def _engine_fetches_shared_up_front(source: str) -> bool:
+    start = source.index("def download_models(")
+    return "query_core_shared_model_files()" in source[start:start + 1400]
+
+
 def test_the_engine_still_fetches_these_before_looking_at_the_model():
-    """The premise. If upstream ever makes this conditional, pre-fetching all
-    of it stops being free and this test says so."""
+    """The premise on <= 12.53. If upstream ever makes this conditional,
+    pre-fetching all of it stops being free and this test says so -- which is
+    what happened in 21.01; that tree is covered by the test below."""
     source = _wgp_source()
+    if not _engine_fetches_shared_up_front(source):
+        pytest.skip("this engine fetches no shared group up front (WanGP >= 21.01)")
     start = source.index("def download_models(")
     opening = source[start:start + 1400]
 
@@ -186,6 +211,20 @@ def test_the_engine_still_fetches_these_before_looking_at_the_model():
     assert "query_matanyone_download_def(" in body
     # And nothing about which model was asked for stands between them.
     assert body.index("query_core_shared_model_files()") < body.index("model_filename is None")
+
+
+def test_a_tree_that_fetches_nothing_up_front_gets_no_shared_entry():
+    """WanGP 21.01: `download_models` no longer touches the preprocessors.
+    Offering them as a required download would spend gigabytes on files no
+    generation waits for, so the committed snapshot must carry no group and
+    the manifest no entry."""
+    source = _wgp_source()
+    if _engine_fetches_shared_up_front(source):
+        pytest.skip("this engine still fetches the shared group up front")
+    snapshot = json.loads(mm.SNAPSHOT_FILE.read_text("utf-8"))
+    assert "__shared__" not in snapshot["models"]
+    assert mm._engine_shared_entry(needed=True) is None
+    assert "engine-shared" not in [m.id for m in mm.load_manifest()]
 
 
 def test_the_two_downloaders_are_still_two_different_things():
@@ -202,8 +241,14 @@ def test_the_two_downloaders_are_still_two_different_things():
         pytest.skip("the Wan2GP engine is not vendored in this checkout")
     source = download.read_text(encoding="utf-8", errors="replace")
 
-    per_call_temp = "_temp{time.time()}"
-    assert per_call_temp in source, "the checkpoint path changed — recheck which is which"
+    # <= 12.53 staged every checkpoint under `_temp{time.time()}`; 21.01 stages
+    # only files from a repo subfolder, in a `TemporaryDirectory(prefix="_temp")`
+    # (cleaned up, still not resumable) and writes root files straight to
+    # their folder.
+    forms = ("_temp{time.time()}", 'TemporaryDirectory(prefix="_temp"')
+    per_call = [f for f in forms if f in source]
+    assert per_call, "the checkpoint path changed — recheck which is which"
+    per_call_temp = per_call[0]
 
     body = source[source.index("def process_files_def("):source.index("def _download_relpath(")]
     assert per_call_temp not in body, (
@@ -216,8 +261,8 @@ def test_the_two_downloaders_are_still_two_different_things():
 def test_the_committed_snapshot_still_matches_the_vendored_engine():
     """`_snapshot_is_fresh` silently drops the group when it does not, and a
     silently absent entry is exactly the failure this change is fixing."""
-    if not (ENGINE / "wgp.py").is_file():
-        pytest.skip("the Wan2GP engine is not vendored in this checkout")
+    if not _engine_fetches_shared_up_front(_wgp_source()):
+        pytest.skip("no shared group on this engine (WanGP >= 21.01)")
     assert mm._engine_required_files("__shared__") is not None, (
         "the shared group has gone stale — regenerate with scripts/refresh_engine_files.py"
     )
@@ -228,9 +273,11 @@ def test_the_snapshot_script_records_both_definitions():
     the engine booted. The committed snapshot predates this and carries only
     the core group; it gains matanyone at the next regeneration."""
     script = (Path(mm.__file__).parent / "scripts" / "refresh_engine_files.py").read_text("utf-8")
+    helper = script[script.index("def _up_front_shared_defs("):script.index("def _boot_engine(")]
+    assert "query_core_shared_model_files()" in helper
+    assert "query_matanyone_download_def(" in helper
     block = script[script.index("models[_SHARED_KEY]") - 2000:]
-    assert "query_core_shared_model_files()" in block
-    assert "query_matanyone_download_def(" in block
+    assert "_up_front_shared_defs(wgp)" in block
     # Freshness has to cover both, or editing the matanyone definition leaves
     # the group looking current.
     assert "model_assets.py" in block
