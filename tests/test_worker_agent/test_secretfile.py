@@ -215,7 +215,11 @@ def test_a_workgroup_machine_can_still_lock_its_own_secrets(tmp_path):
         out = subprocess.run(
             ["icacls", str(f)], capture_output=True, text=True, timeout=20
         ).stdout
-        assert "BUILTIN\\" not in out, out
+        # `(I)` marks an entry that came from the folder. An elevated process
+        # (GitHub's runner) gives new files explicit SYSTEM and Administrators
+        # entries; those accounts can read any file anyway and are not the leak.
+        assert "(I)" not in out, out
+        assert "BUILTIN\\Users" not in out and "Everyone" not in out, out
 
     sid = secretfile._current_sid()
     assert sid.startswith("*S-1-"), sid
