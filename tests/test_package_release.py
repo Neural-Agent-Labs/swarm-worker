@@ -35,7 +35,7 @@ def built(tmp_path: Path) -> Path:
     (pkg / "python" / "Lib").mkdir(parents=True)
     (pkg / "worker_agent").mkdir(parents=True)
     (pkg / ".worker").mkdir(parents=True)
-    (pkg / "Launch_HIVE_Worker.bat").write_text("echo hi\n", encoding="utf-8")
+    (pkg / "Launch_SWARM_Worker.bat").write_text("echo hi\n", encoding="utf-8")
     (pkg / "python" / "Lib" / "site.py").write_text("# site\n", encoding="utf-8")
     (pkg / "worker_agent" / "__init__.py").write_text('__version__ = "9.9.9"\n', encoding="utf-8")
     (pkg / ".worker" / "version.json").write_text('{"version": "9.9.9"}', encoding="utf-8")

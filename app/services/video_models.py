@@ -107,8 +107,8 @@ class VideoModelSpec:
 # No LTX-2 alias survives, in any spelling. `engine-model-files.json` therefore
 # no longer carries `ltx2_distilled_gguf_q4_k_m` either, since nothing
 # references it: the snapshot only enumerates model_types this catalog names.
-# The 12.6 GB LTX-2 GGUF already on a worker's disk is now orphaned weight ->
-# `scripts/reclaim_orphan_models.sh`.
+# The 12.6 GB LTX-2 GGUF already on a worker's disk is now orphaned weight,
+# safe to delete.
 #
 # Every card class is covered by a 2.5 build: 24 GB by int8, 16 GB Blackwell by
 # NVFP4, and 16 GB pre-Blackwell by `ltx2.5-int4` (AsymW4A8). That last one is

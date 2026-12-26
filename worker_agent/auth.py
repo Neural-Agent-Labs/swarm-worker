@@ -1,4 +1,4 @@
-"""NAL NET Worker authentication — login via NAL Users (SRP-6a), provision via Hub."""
+"""SWARM Worker authentication — login via NAL Users (SRP-6a), provision via Hub."""
 
 from __future__ import annotations
 
@@ -220,7 +220,7 @@ def login_device(
         interval = max(1, int(d.get("interval", 5)))
         expires_in = int(d.get("expires_in", 600))
 
-        print("\n  Connect this NAL NET worker — open in your browser:\n")
+        print("\n  Connect this SWARM worker — open in your browser:\n")
         print(f"      {verify}\n")
         print(f"  and confirm the code:  {user_code}\n")
         if open_browser:

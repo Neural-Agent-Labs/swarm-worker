@@ -1,6 +1,6 @@
 """Entry point for the worker's graphical front-end.
 
-Double-clicking `Launch_HIVE_Worker.bat` lands here: this starts a local-only
+Double-clicking `Launch_SWARM_Worker.bat` lands here: this starts a local-only
 web server and opens it in the default browser. The console window that hosts
 it is incidental — the user works in the browser tab.
 
@@ -25,7 +25,7 @@ if str(ROOT) not in sys.path:
 
 HOST = "127.0.0.1"
 PREFERRED_PORT = 8765
-# A second worker on the same machine (the stick's, next to an installed HIVE
+# A second worker on the same machine (the stick's, next to an installed
 # worker) must not take the installed one's port, so the host can name another.
 PORT_ENV = "NAL_WORKER_PANEL_PORT"
 # Where the address actually bound is written, for a tray menu to open: the
@@ -125,7 +125,7 @@ def main() -> None:
         pass
 
     print("=" * 52)
-    print("  HIVE SWARM Worker")
+    print("  SWARM Worker")
     print(f"  Control panel: {url}")
     if open_browser:
         # Only true when a person started this. The logon task keeps running

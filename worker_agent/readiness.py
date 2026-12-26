@@ -273,8 +273,8 @@ def _check_gpu(probe) -> Readiness | None:
     None means the caller did not measure, which is not evidence of anything.
 
     A card that disappears — driver crash, eGPU unplugged, another user's
-    session grabbing it — is the most common way a home GPU stops being a GPU
-    (`docs/HOME_GPU_FIELD_NOTES.md`). It shows up here as cause `no_cards`:
+    session grabbing it — is the most common way a home GPU stops being a
+    GPU. It shows up here as cause `no_cards`:
     nvidia-smi ran, exited 0, and listed nothing.
 
     Every other cause is deliberately NOT a fault. `no_driver` is a CPU worker,

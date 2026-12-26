@@ -3,7 +3,7 @@
 `launcher.py start-earn` refused to start unless the machine was logged in to
 NAL or belonged to a local group, so the documented way to join your own hub
 (`NAL_NET_FREE_POOL_URL` + `NAL_NET_FREE_POOL_KEY`, then `start-earn`) stopped
-with "Not logged in to NAL NET" -- although `worker_agent` itself has always
+with "Not logged in to SWARM" -- although `worker_agent` itself has always
 served a free pool from a pool key alone.
 """
 
@@ -34,7 +34,7 @@ def test_nothing_configured_is_still_refused():
 def test_an_account_and_a_group_are_still_sources():
     cfg = _cfg(api_key="k", user_id=87, email="a@b.c", free_pool_key="")
     sources = launcher._work_sources(cfg, groups=[{"name": "home"}])
-    assert sources[0] == "NAL NET"
+    assert sources[0] == "SWARM"
     assert "local group home" in sources
 
 

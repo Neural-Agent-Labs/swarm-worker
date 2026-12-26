@@ -155,7 +155,7 @@ _PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NAL Worker __VERSION__</title>
+<title>SWARM Worker __VERSION__</title>
 <style>
   :root {
     --ink: #16181d;
@@ -247,7 +247,7 @@ _PAGE = """<!doctype html>
 <body>
 <div class="wrap">
 
-  <h1>NAL Worker</h1>
+  <h1>SWARM Worker</h1>
   <p class="ver">Version __VERSION__ &middot; Windows &middot; built __DATE__</p>
 
   <div class="card">
@@ -267,7 +267,7 @@ _PAGE = """<!doctype html>
   <h2>What you need</h2>
   <ul>
     <li>Windows 10 or 11, 64-bit</li>
-    <li>An NVIDIA GPU with a current driver &mdash; 8 GB of VRAM or more</li>
+    <li>An NVIDIA GPU with a current driver &mdash; 16 GB of VRAM for video, 13 GB for images</li>
     <li>About __UNPACKED__ of free disk space once unpacked, plus room for models</li>
   </ul>
   <p>Nothing else. Python, CUDA and every dependency are inside the archive;
@@ -276,7 +276,7 @@ _PAGE = """<!doctype html>
   <h2>Running it</h2>
   <ol>
     <li>Unpack the archive. It expands to a single <code>__FOLDER__</code> folder.</li>
-    <li>Run <code>Launch_HIVE_Worker.bat</code> from inside it.</li>
+    <li>Run <code>Launch_SWARM_Worker.bat</code> from inside it.</li>
     <li>The control panel opens at <code>http://127.0.0.1:8765</code>.</li>
   </ol>
   <p>Unpack somewhere you have space and keep it &mdash; models download into
@@ -290,7 +290,7 @@ _PAGE = """<!doctype html>
   </div>
 
   <footer>
-    NAL Worker __VERSION__ &middot; __DATE__
+    SWARM Worker __VERSION__ &middot; __DATE__
   </footer>
 
 </div>

@@ -124,7 +124,7 @@ class Transport(Protocol):
 
 
 class HubTransport:
-    """Today's behaviour: HTTP against the NAL NET hub.
+    """Today's behaviour: HTTP against the SWARM hub.
 
     Byte-for-byte the same requests `run_worker` used to build inline — same
     paths, same `worker_id` query parameter, same bodies, same timeouts. Only

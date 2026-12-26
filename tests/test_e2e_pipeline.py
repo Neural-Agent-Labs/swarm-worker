@@ -1,4 +1,4 @@
-"""End-to-end pipeline verification for NAL NET unified worker.
+"""End-to-end pipeline verification for SWARM unified worker.
 
 Tests the COMPLETE flow:
   Consumer → Hub API → Redis Queue → Worker Poll → Runtime Dispatch → Result → Hub Complete

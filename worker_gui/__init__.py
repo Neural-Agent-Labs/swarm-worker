@@ -1,4 +1,4 @@
-"""Graphical front-end for the HIVE SWARM worker.
+"""Graphical front-end for the SWARM worker.
 
 The shipped launcher (`launcher_ui.py`) is an arrow-key TUI: it presumes the
 operator is comfortable in a terminal. The people this worker targets run a

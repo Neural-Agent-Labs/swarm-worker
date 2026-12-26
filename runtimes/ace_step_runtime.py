@@ -108,9 +108,8 @@ class ACEStepAdapter:
         # routing every job already submitting that name -- silently because a
         # model no runtime claims is not an error anywhere: the hub simply
         # never offers the job, and the worker never learns it was passed over.
-        # `music` is the model CLASS the hub meters on (scripts/test_e2e.py
-        # registers with `music` and never with either alias), so it must
-        # outlive both.
+        # `music` is the model CLASS the hub meters on, and a worker
+        # may register with it and with neither alias, so it must outlive both.
         return ["music", "acestep-v15-xl-turbo", "ace-step-1.5"]
 
     def gpu_info(self) -> GPUInfo:

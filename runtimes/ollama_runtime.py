@@ -260,7 +260,7 @@ class OllamaAdapter:
         Until this existed the LLM runtime was the only serving adapter with
         no `result_metadata`, and the consequence was not a missing statistic.
         `api/jobs._usage_event_for` starts `if not output_metrics: return None`,
-        so every chat turn NAL NET served for somebody else completed, returned
+        so every chat turn SWARM served for somebody else completed, returned
         its answer, and was billed nothing -- while the hub still owed the
         worker 80% of its own quote. nal-users spelled out that exact hazard in
         the comment above the `gpu.llm` rates ("revenue below payout is not a

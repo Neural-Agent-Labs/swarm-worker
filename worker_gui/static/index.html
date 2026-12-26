@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HIVE SWARM Worker</title>
+<title>SWARM Worker</title>
 <style>
   /* Self-contained on purpose: a worker PC may have no internet at first run,
      and a half-styled control panel is worse than a plain one. */
@@ -130,7 +130,7 @@
 <div class="wrap">
 
   <header>
-    <div class="logo">HIVE <span>SWARM</span></div>
+    <div class="logo">SWARM <span>Worker</span></div>
     <div id="status" class="pill off"><i class="dot"></i><span>Offline</span></div>
     <div class="spacer"></div>
     <button id="btnAccount" class="small">Sign in</button>
@@ -224,13 +224,13 @@
         <div id="poolGroupItems" style="display:flex;flex-direction:column;gap:6px"></div>
       </div>
       <label style="display:flex;align-items:center;gap:8px">
-        <input type="checkbox" id="poolPublic"> Public NAL NET
-        <span class="muted" style="font-size:.9em">&mdash; paid jobs from anyone</span>
+        <input type="checkbox" id="poolPublic"> Public SWARM
+        <span class="muted" style="font-size:.9em">&mdash; jobs from anyone on the shared network</span>
         <span id="poolPublicStatus" class="pool-status"></span>
       </label>
       <label style="display:flex;align-items:center;gap:8px">
-        <input type="checkbox" id="poolFree"> NAL NET free pool
-        <span class="muted" style="font-size:.9em">&mdash; free.nal.digital, pays nothing</span>
+        <input type="checkbox" id="poolFree"> Free pool, or your own hub
+        <span class="muted" style="font-size:.9em">&mdash; free.nal.digital unless SWARM_HUB_URL names yours; pays nothing</span>
         <span id="poolFreeStatus" class="pool-status"></span>
       </label>
     </div>
@@ -332,7 +332,7 @@
   <section>
     <h1>Network groups</h1>
     <p class="muted" style="margin-top:0">
-      Different thing from the above: these live on NAL NET, need your account,
+      Different thing from the above: these live on SWARM, need your account,
       and are billed. Which of them &mdash; and whether the open pools &mdash; this
       card works for is chosen under &ldquo;Where my card works&rdquo;. A network
       group is extra: someone you know sends you one line, and their jobs become
@@ -406,7 +406,7 @@
     </p>
     <div class="row" style="display:flex;gap:8px;align-items:center;margin:10px 0">
       <label style="display:flex;align-items:center;gap:8px">
-        <input type="checkbox" id="autoEarn" checked> Start earning automatically
+        <input type="checkbox" id="autoEarn" checked> Start working automatically
       </label>
       <div class="spacer" style="flex:1"></div>
       <button id="btnAutoOn" class="small">Turn on</button>
@@ -584,10 +584,10 @@ function render(s) {
          + (dr.mode === "stop" ? ", and then this worker will close." : "."));
     main.hidden = true;
   } else if (s.earning) {
-    setPill("on", "Earning" + fmtUptime(task.uptime));
+    setPill("on", "Online" + fmtUptime(task.uptime));
     hero("You are on the network", autostartOn
       ? "Your GPU is waiting for jobs. It will rejoin on its own when " + autostartWhen + "."
-      : "Your GPU is waiting for jobs. Leave this running to keep earning.");
+      : "Your GPU is waiting for jobs. Leave this running.");
     main.hidden = true;
   } else if (task.running) {
     setPill("busy", task.kind === "install" ? "Installing" : "Working");
@@ -601,10 +601,10 @@ function render(s) {
   } else if (!gpu.present) {
     setPill("off", "No GPU");
     hero("No NVIDIA GPU detected", gpu.reason || "Install an NVIDIA driver, then reopen this window.");
-    main.hidden = false; main.disabled = true; main.textContent = "Start earning";
-  } else if (!acc.logged_in) {
+    main.hidden = false; main.disabled = true; main.textContent = "Start working";
+  } else if (!s.work_source) {
     setPill("off", "Not signed in");
-    hero("Sign in to your NAL account", "Your worker earns credits into that account.");
+    hero("Sign in to your NAL account", "Your worker serves the shared network from that account.");
     main.hidden = false; main.disabled = false; main.textContent = "Sign in";
     main.onclick = openLogin;
   } else if (!(s.engine && s.engine.installed)) {
@@ -614,25 +614,25 @@ function render(s) {
     main.onclick = () => act("/api/install");
   } else if ((md.required_installed ?? 0) < (md.required_total ?? 0)) {
     setPill("off", "Models missing");
-    hero("Download the required model", "One download, then you can start earning.");
+    hero("Download the required model", "One download, then you can start.");
     main.hidden = false; main.disabled = false; main.textContent = "Download required";
     main.onclick = () => act("/api/models/download", { model_id: "required" });
   } else if (md.video_fit && md.video_fit.known && !md.video_fit.fits_any) {
     // A real card that clears no video model's floor. It reached this branch
-    // as "Ready to earn — Everything is set up", then polled and won no video
+    // as "Ready — Everything is set up", then polled and won no video
     // job, forever, with nothing anywhere explaining why. It can still serve
     // image, LLM and embedding work, so this is a caveat and not a refusal.
     setPill("off", "Ready");
-    hero("Ready to earn — image and text only",
+    hero("Ready to work — image and text only",
          "This GPU has " + md.video_fit.vram_gb + " GB of VRAM and video models need at least "
          + md.video_fit.min_required_gb + " GB, so this PC will not be offered video jobs. "
          + "Image, LLM and embedding jobs still work.");
-    main.hidden = false; main.disabled = false; main.textContent = "Start earning";
+    main.hidden = false; main.disabled = false; main.textContent = "Start working";
     main.onclick = () => act("/api/worker/start");
   } else {
     setPill("off", "Ready");
-    hero("Ready to earn", "Everything is set up. Join the network whenever you like.");
-    main.hidden = false; main.disabled = false; main.textContent = "Start earning";
+    hero("Ready to work", "Everything is set up. Join the network whenever you like.");
+    main.hidden = false; main.disabled = false; main.textContent = "Start working";
     main.onclick = () => act("/api/worker/start");
   }
 }
@@ -1036,7 +1036,7 @@ function renderFleet(payload) {
       no_stake: "this machine has posted no stake",
     };
     const pay = w.payable === false
-      ? '<div class="muted" style="font-size:.85em">not earning: ' +
+      ? '<div class="muted" style="font-size:.85em">not paid: ' +
         esc(WHY[w.payout_blocked_reason] || w.payout_blocked_reason || "the hub did not say why") +
         "</div>"
       : "";
@@ -1248,7 +1248,7 @@ async function loadLocalGroup() {
   $("lgOrder").hidden = live.length < 2;
   if (live.length > 1) {
     $("lgOrder").textContent = "Work is taken from " + live.map(g => g.name).join(", then ")
-      + ". Groups on the same footing take turns; NAL NET is always last, so group work is never billed.";
+      + ". Groups on the same footing take turns; SWARM is always last, so group work is never billed.";
   }
 }
 
@@ -1584,7 +1584,7 @@ function renderPools(d) {
   const notes = [];
   if (d.hub_error) notes.push("Your network groups could not be listed: " + d.hub_error + ".");
   if (d.local_error) notes.push(d.local_error + ".");
-  if (!d.logged_in) notes.push("Your own account and public NAL NET need you to sign in.");
+  if (!d.logged_in) notes.push("Your own account and public SWARM need you to sign in.");
   if (d.free_pool && !d.free_pool_ready) notes.push("The free pool needs you to sign in, or a pool key.");
   $("poolsNote").textContent = notes.join(" ");
   poolsDirty = false;

@@ -1,9 +1,8 @@
 """Standalone minimal server: only the layers/decompose endpoint + qwen_layered.
 
 For development and integration testing without loading wan2gp's full model
-stack. Run with:
+stack. Run from the repository root:
 
-    cd B:/nalservices/inference/wan2gp
     python -m app.qwen_layered.standalone_server --port 8021 --stub
 """
 

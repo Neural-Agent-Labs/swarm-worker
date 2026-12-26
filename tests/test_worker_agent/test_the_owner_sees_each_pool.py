@@ -210,7 +210,7 @@ def test_a_failed_poll_is_classified_for_the_owner(exc, outcome):
 
 def test_a_change_is_logged_once_and_a_repeat_is_not(tmp_path, caplog):
     board = pool_status.PoolBoard(tmp_path / "s.json")
-    board.declare("nal-net-free", "NAL NET free pool")
+    board.declare("nal-net-free", "SWARM free pool")
     with caplog.at_level(logging.INFO, logger="worker-agent.pools"):
         board.polled("nal-net-free", pool_status.RATE_LIMITED, status_code=429, detail="limit")
         board.polled("nal-net-free", pool_status.RATE_LIMITED, status_code=429, detail="limit")
@@ -218,15 +218,15 @@ def test_a_change_is_logged_once_and_a_repeat_is_not(tmp_path, caplog):
         board.polled("nal-net-free", pool_status.WAITING)
     lines = [r.getMessage() for r in caplog.records]
     assert lines == [
-        "Pool NAL NET free pool: rate-limited (HTTP 429) -- limit",
-        "Pool NAL NET free pool: connected, waiting for jobs",
+        "Pool SWARM free pool: rate-limited (HTTP 429) -- limit",
+        "Pool SWARM free pool: connected, waiting for jobs",
     ]
 
 
 def test_the_file_carries_the_job_in_hand_and_lets_go_of_it(tmp_path):
     path = tmp_path / "pool-status.json"
     board = pool_status.PoolBoard(path, worker_id="w1")
-    board.declare("nal-net", "NAL NET")
+    board.declare("nal-net", "SWARM")
     board.job_started("job-1", "nal-net")
     assert board.flush() is True
     data = pool_status.read(path)
@@ -304,8 +304,8 @@ def test_a_lone_transport_is_named_as_the_pool_it_is():
     free = MagicMock(spec=["base_url"], base_url="https://free.example")
     paid = MagicMock(spec=["base_url"], base_url="https://hub.example")
     group = MagicMock(spec=["gid", "group_name"], gid=LOCAL, group_name="Home")
-    assert _pool_sources(free, cfg) == [("nal-net-free", "NAL NET free pool")]
-    assert _pool_sources(paid, cfg) == [("nal-net", "NAL NET")]
+    assert _pool_sources(free, cfg) == [("nal-net-free", "SWARM free pool")]
+    assert _pool_sources(paid, cfg) == [("nal-net", "SWARM")]
     assert _pool_sources(group, cfg) == [(f"group:{LOCAL}", "group Home")]
 
 

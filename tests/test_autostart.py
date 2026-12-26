@@ -178,7 +178,7 @@ def test_windows_is_always_supported_and_the_gate_is_a_probe_elsewhere():
 
     It used to read `os.name == "nt"` and this test used to assert exactly
     that — which was true, and was the gap: a Linux worker had no autostart at
-    all, so `launch-hive-worker.sh` in the foreground was the whole story and
+    all, so `launch-swarm-worker.sh` in the foreground was the whole story and
     the box stopped earning the moment the SSH session dropped.
 
     What replaced it is *not* `platform == "linux"`. Half the Linux installs
@@ -408,7 +408,7 @@ def test_the_unit_says_the_things_that_make_it_survive(fake_systemd):
     # a system target and would silently never be reached here.
     assert "WantedBy=default.target" in text
     assert "multi-user.target" not in text
-    # A user unit inherits nothing from the shell, so what launch-hive-worker.sh
+    # A user unit inherits nothing from the shell, so what launch-swarm-worker.sh
     # exports has to be restated or the panel starts without its import path.
     assert 'Environment="PYTHONPATH=' in text
     assert "NAL_WAN2GP_PORT=8050" in text

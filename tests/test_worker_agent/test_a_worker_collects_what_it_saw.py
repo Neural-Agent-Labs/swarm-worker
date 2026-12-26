@@ -155,7 +155,7 @@ def test_free_vram_is_derived_from_the_card_not_asked_for(monkeypatch):
 
 
 def test_a_wedged_probe_costs_the_reading_and_not_the_report(monkeypatch):
-    """`docs/HOME_GPU_FIELD_NOTES.md` §3: on a wedged driver the probe enters a
+    """On a wedged driver the probe enters a
     sleep no timeout escapes -- and a wedged driver is exactly the failure being
     recorded. A diagnostics module that hangs the worker it is diagnosing is
     worse than no diagnostics."""

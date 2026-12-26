@@ -35,7 +35,7 @@ NOT_THE_WORKERS = {
 # lowercase-suffixed, and `_env_flag("NAL_NET_POSE_EXTRACT")`), and chasing
 # each helper meant the scan went stale every time somebody added a fourth.
 # Docstrings write them bare or in ``backticks``, so they do not match.
-_VAR = re.compile(r"[\"'](NAL_(?:NET|WORKER)_[A-Z0-9_]+)[\"']")
+_VAR = re.compile(r"[\"']((?:NAL_(?:NET|WORKER)|SWARM_HUB)_[A-Z0-9_]+)[\"']")
 _INDIRECT = re.compile(r"get_config_value\(\s*[\"']([A-Za-z0-9_]+)[\"']")
 
 

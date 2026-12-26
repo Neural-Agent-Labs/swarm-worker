@@ -4,7 +4,7 @@
 
 Everything a group needs existed as a CLI, and the packaged product's entry
 point is not a CLI. A community user unzips the package, double-clicks
-`Launch_HIVE_Worker.bat`, and gets a browser panel: they will never type
+`Launch_SWARM_Worker.bat`, and gets a browser panel: they will never type
 `python -m worker_agent group join`. Without this router the whole feature was
 unreachable by exactly the people it was built for.
 

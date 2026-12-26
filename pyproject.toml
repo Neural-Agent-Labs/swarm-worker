@@ -9,7 +9,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "nal-wan2gp"
 version = "0.1.0"
-description = "NAL Wan2GP Service — video generation via Wan2GP engine"
+description = "SWARM Worker — runs video, image, music and text jobs on your own GPU for a SWARM or SWARM Lite hub"
 requires-python = ">=3.10"
 dependencies = [
     "fastapi>=0.111",

@@ -5,7 +5,7 @@ Every action here delegates to the code the TUI already uses:
     login / logout      -> worker_agent.auth, worker_agent.config
     model downloads     -> model_manager.download_model / download_required
     engine install      -> launcher.py install   (subprocess)
-    start earning       -> launcher.py start-earn (subprocess)
+    start working       -> launcher.py start-earn (subprocess)
 
 Long-running work never blocks the event loop: installs and the worker itself
 run as child processes whose stdout is pumped into a shared ring buffer, and
@@ -120,7 +120,7 @@ def _python() -> str:
 
     In the portable package this process already runs on the embedded Python,
     so `sys.executable` is exactly the interpreter the launcher expects — the
-    same one `Launch_HIVE_Worker.bat` starts us with.
+    same one `Launch_SWARM_Worker.bat` starts us with.
     """
     return sys.executable
 
@@ -740,7 +740,7 @@ def _metrics(account: dict[str, Any], gpu: dict[str, Any]) -> dict[str, Any]:
 # App
 # ---------------------------------------------------------------------------
 
-app = FastAPI(title="HIVE SWARM Worker", docs_url=None, redoc_url=None)
+app = FastAPI(title="SWARM Worker", docs_url=None, redoc_url=None)
 
 # Binding to 127.0.0.1 is not on its own a boundary: a page on any site can
 # point its own hostname at 127.0.0.1 and then read this API as same-origin.
@@ -802,6 +802,7 @@ async def state() -> dict[str, Any]:
     gpu = _gpu()
     return {
         "account": account,
+        "work_source": _has_work_source(),
         "gpu": gpu,
         "engine": _engine(),
         "models": _models(),
@@ -989,14 +990,22 @@ async def update() -> dict[str, Any]:
 def _has_work_source() -> bool:
     """Whether this machine has anywhere to take work FROM.
 
-    A NAL account is one of two answers, not the only one: a machine in a local
-    group needs no account by construction, and gating the Start button on
-    login meant the panel let you create a group and then refused to work for
-    it. `worker_agent.__main__` picks between hub, groups and both; the panel
-    only has to not stop before it gets there.
+    A NAL account is one of three answers. A machine in a local group needs no
+    account by construction, and neither does one holding the key of a hub its
+    owner runs; gating the Start button on login meant the panel refused both.
+    `worker_agent.__main__` picks between them; the panel only has to not stop
+    before it gets there.
     """
     if _account().get("logged_in"):
         return True
+    try:
+        from worker_agent.config import get_active_config
+
+        cfg = get_active_config()
+        if cfg.free_pool_key and cfg.free_pool_ready:
+            return True
+    except Exception:  # noqa: BLE001 - an unreadable config is not a work source
+        pass
     try:
         from worker_agent.group_cli import active_memberships
 
@@ -1009,7 +1018,7 @@ def _has_work_source() -> bool:
 async def worker_start() -> dict[str, Any]:
     global _want_worker, _restart_attempts
     if not _has_work_source():
-        return {"ok": False, "error": "Log in, or create/join a local group first"}
+        return {"ok": False, "error": "Sign in, join a local group, or set SWARM_HUB_URL and SWARM_HUB_KEY first"}
     _want_worker = True
     _restart_attempts = 0
     # Pressing Start means "take work", so any outstanding pause or cold
@@ -1333,7 +1342,7 @@ def autostart_worker_if_requested() -> None:
     """
     global _want_worker, _restart_attempts
     if not _has_work_source():
-        log("[gui] autostart: no account and no local group, staying idle")
+        log("[gui] autostart: no account, no hub key and no local group, staying idle")
         return
     log("[gui] autostart: starting the worker")
     _want_worker = True
@@ -1503,9 +1512,9 @@ async def leave_workspace(body: LeaveBody) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 #
 # The owner's choice of pools: their own account, some or all of their closed
-# groups, public NAL NET, the free pool -- any mix. Stored in the worker's
+# groups, public SWARM, the free pool -- any mix. Stored in the worker's
 # config (`WorkerConfig.serve`) and read by the agent when it starts; the paid
-# hub is told the NAL NET part with `serve` on every poll.
+# hub is told the SWARM part with `serve` on every poll.
 
 # A group id is a hub workspace UUID or a local gid -- both short. Bounded so a
 # pasted essay cannot become a poll parameter, and comma-free because the hub
@@ -1851,7 +1860,7 @@ def _describe_serve(serve: dict[str, Any]) -> str:
     elif serve["groups"]:
         parts.append(f"{len(serve['groups'])} chosen group(s)")
     if serve["public"]:
-        parts.append("public NAL NET")
+        parts.append("public SWARM")
     if serve["free_pool"]:
         parts.append("free pool")
     return ", ".join(parts)

@@ -8,7 +8,7 @@ The hub's completion path opens with
     if not billing_user_id or not isinstance(output_metrics, dict) or not output_metrics:
         return None            # nal-net/src/api/jobs.py::_usage_event_for
 
-so every chat turn NAL NET served for somebody else completed, returned its
+so every chat turn SWARM served for somebody else completed, returned its
 answer, and was billed **nothing** -- while the hub still owed the worker 80%
 of its own quote. nal-users had already written the hazard down, in the comment
 above the rates this path was supposed to use:

@@ -1,4 +1,4 @@
-"""Comprehensive tests for all 3 runtime adapters + registry + NAL NET integration."""
+"""Comprehensive tests for all 3 runtime adapters + registry + SWARM integration."""
 import asyncio
 from unittest.mock import MagicMock
 
@@ -203,7 +203,7 @@ class TestUEWorldsRuntime:
         assert "text-to-3d" in CAPABILITIES
 
     def test_adapter_init(self):
-        # 8062, not 8160. The old default was NAL NET's own port, which
+        # 8062, not 8160. The old default was the hub's own port, which
         # answers /health -- so on any machine running a local hub this
         # runtime reported itself installed and advertised nine 3D models
         # it could not serve. `test_the_3d_runtime_does_not_squat_on_the_hubs_port`

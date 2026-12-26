@@ -1,7 +1,7 @@
 """The owner chooses which pools their card serves, and the worker obeys.
 
 Four checkboxes in the panel -- own account, closed groups (all or some),
-public NAL NET, the free pool -- become `WorkerConfig.serve`, and from there:
+public SWARM, the free pool -- become `WorkerConfig.serve`, and from there:
 
 * which sources the worker polls at all (the free pool, each local group, the
   paid hub);

@@ -265,6 +265,26 @@ def test_an_untracked_model_definition_refuses_to_be_pinned(fake_engine, tmp_pat
         module.read_tree()
 
 
+def test_an_engine_that_install_set_up_matches_the_pin(fake_engine, tmp_path):
+    """`launcher.py install` checks out the upstream commit and lays our files
+    on top, so there they are untracked -- and still in this repository."""
+    engine, upstream = fake_engine
+    out = tmp_path / "repo"
+    out.mkdir()
+    module = _module_for(engine, out)
+    module.write_pin()
+
+    _git(engine, "checkout", "-q", upstream)
+    ours = engine / "defaults" / "ours.yaml"
+    ours.parent.mkdir(exist_ok=True)
+    ours.write_bytes((out / "engine-overlay" / "defaults" / "ours.yaml").read_bytes())
+    assert module.check_pin() == 0
+
+    ours.write_text("ours: edited\n", encoding="utf-8")
+    with pytest.raises(module.PinError, match="untracked"):
+        module.read_tree()
+
+
 def test_untracked_install_artefacts_do_not_block_a_pin(fake_engine, tmp_path):
     """The control, and the reason the check above is scoped to `defaults/`.
 

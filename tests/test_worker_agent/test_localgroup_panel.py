@@ -253,7 +253,7 @@ def test_the_panel_group_path_never_calls_the_hub():
 def test_the_panel_does_not_call_these_trusted_groups():
     """`/api/workspaces` already owns that phrase for a different thing —
     account-bound, billed, hub-side. Reusing it is how the name-traps table in
-    the NAL NET map gets another row."""
+    the SWARM map gets another row."""
     import pathlib
 
     root = pathlib.Path(__file__).resolve().parents[2] / "worker_gui"

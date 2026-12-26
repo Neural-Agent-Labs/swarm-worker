@@ -1,12 +1,12 @@
 {
-  "_comment": "Curated model set for the NAL NET wan2gp worker. Derived from docs/MODEL_AUDIT_2026-07-18.md (reachability analysis of enabled runtimes). This worker's prod pricing_class is image_gen, but the curated set keeps the full real NAL workload: image + image-edit + video + music + photo-lab.",
+  "_comment": "Curated model set for the SWARM wan2gp worker. Derived from which models the enabled runtimes can actually reach. This worker's prod pricing_class is image_gen, but the curated set keeps the full real NAL workload: image + image-edit + video + music + photo-lab.",
   "_video_alias_contract": "Every entry under `video_aliases` MUST match an alias in app/services/video_models.py — the worker advertises those aliases to nal-net as available_models, so the hub will route those jobs here whether or not the weights are on disk. tests/test_video_models.py::test_curated_manifest_covers_every_advertised_alias pins the two together. `gb` figures are HEAD content-length against the upstream HuggingFace URLs, measured 2026-08-17.",
   "generated": "2026-07-18",
   "revendored": "2026-08-17 (WanGP 12.53)",
   "base_dir": "Wan2GP/ckpts",
   "required": {
     "image_z_image_turbo": {
-      "capability": "image (t2i default, NAL NET prod path)",
+      "capability": "image (t2i default, SWARM prod path)",
       "gb": 7.06,
       "files": ["ZImageTurbo_quanto_bf16_int8.safetensors", "ZImageTurbo_VAE_bf16.safetensors"]
     },

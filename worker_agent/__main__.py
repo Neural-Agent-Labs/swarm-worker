@@ -127,10 +127,10 @@ def _build_transport(
                 return None
             # The paid hub alone, narrowed by the owner's choice. `run_worker`
             # builds its default transport without one, so hand it ours.
-            log.info("Working for NAL NET, narrowed to: %s.", hub_serve)
+            log.info("Working for SWARM, narrowed to: %s.", hub_serve)
             return hubs[0][1]
         if len(hubs) == 1:
-            log.info("Working for the NAL NET free pool only (%s).", cfg.free_pool_url)
+            log.info("Working for one hub: %s.", cfg.free_pool_url)
             return hubs[0][1]
 
     if len(groups) == 1 and not hubs:
@@ -318,11 +318,11 @@ def _refuse_the_choice(cfg, plan: SourcePlan, *, hub_ready: bool) -> str:
         return ""
     lines = ["", "  Nothing ticked under 'Where my card works' can be served from here:"]
     if serve["free_pool"] and not cfg.free_pool_ready:
-        lines.append("  - the NAL NET free pool is not configured (log in, or set NAL_NET_FREE_POOL_KEY);")
+        lines.append("  - the SWARM free pool is not configured (log in, or set SWARM_HUB_KEY);")
     if not serve["free_pool"] and cfg.free_pool_ready:
-        lines.append("  - the NAL NET free pool is not ticked;")
+        lines.append("  - the SWARM free pool is not ticked;")
     if (serve["own"] or serve["public"]) and not hub_ready:
-        lines.append("  - your own account and public NAL NET need you to be logged in;")
+        lines.append("  - your own account and public SWARM need you to be logged in;")
     if serve["groups"]:
         lines.append("  - the ticked groups are not ones this machine can reach any more;")
     lines.append("  Change the choice in the panel, and start again.")
@@ -371,7 +371,7 @@ def main():
 
     if free_only and not use_free:
         print("\n  --free-only, but no free pool is configured.")
-        print("  Set NAL_NET_FREE_POOL_KEY to a pool key, or log in: python -m worker_agent login\n")
+        print("  Set SWARM_HUB_KEY to a pool key, or log in: python -m worker_agent login\n")
         sys.exit(1)
 
     if not group_recs and not hub_ready and not use_free:
@@ -382,13 +382,14 @@ def main():
             print("\n  This worker is not set up yet. Two ways to run it:\n")
             print("  Join a trusted group — no account, nothing leaves your network:")
             print("      python -m worker_agent group join <ticket>\n")
-            print("  Or work for NAL NET and get paid:")
+            print("  Or work for the shared SWARM network, with a NAL account:")
             print("      python -m worker_agent login\n")
-            print("  Or serve the free pool with a pool key from its admin:")
-            print("      set NAL_NET_FREE_POOL_KEY=nfp_...  then  python -m worker_agent --free-only\n")
+            print("  Or serve your own hub (SWARM Lite) with the key it gave you:")
+            print("      set SWARM_HUB_URL=http://your-hub:8787 and SWARM_HUB_KEY=nfp_...")
+            print("      then  python launcher.py start-earn\n")
         else:
-            print("\n  Worker not provisioned with NAL NET Hub.")
-            print("  Run the launcher and select 'Start & Earn' to provision,")
+            print("\n  Worker not provisioned with the SWARM hub.")
+            print("  Run the launcher and select 'Start working' to provision,")
             print("  or join a group: python -m worker_agent group join <ticket>\n")
         sys.exit(1)
 

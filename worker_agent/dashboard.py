@@ -1,4 +1,4 @@
-"""Live console dashboard for NAL NET worker."""
+"""Live console dashboard for SWARM worker."""
 from __future__ import annotations
 
 import re
@@ -126,8 +126,8 @@ class WorkerDashboard:
             status_text = "NOT READY"
 
         lines.append(top())
-        header = f"{B}NAL NET Worker{R}"
-        header_clean = 14
+        header = f"{B}SWARM Worker{R}"
+        header_clean = len("SWARM Worker")
         status_part = f"{status_color}{B}{status_text}{R}"
         status_clean = len(status_text)
         gap = inner - header_clean - status_clean

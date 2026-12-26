@@ -111,8 +111,8 @@ REMOTE_MANIFEST_URL = "https://models.nal.digital/manifest.json"
 # Set NAL_MODEL_MIRROR="" to go straight to origin.
 MIRROR_BASE_URL = os.environ.get("NAL_MODEL_MIRROR", "https://models.nal.digital").rstrip("/")
 
-# Digests of the bytes we pushed to R2 ourselves, written by
-# `scripts/mirror_models_to_r2.py`. Deliberately NOT taken from HuggingFace: a
+# Digests of the bytes on the mirror, written when they are put there (the
+# mirroring tool is not in the public repository). Deliberately NOT taken from HuggingFace: a
 # hash served beside the file it describes proves nothing about the file.
 CHECKSUMS_FILE = ROOT / "model-checksums.json"
 

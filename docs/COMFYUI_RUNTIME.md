@@ -1,6 +1,6 @@
 # Running jobs on a ComfyUI you already have
 
-The worker can attach to a ComfyUI running on your machine and earn on it,
+The worker can attach to a ComfyUI running on your machine and run jobs on it,
 alongside — or instead of — the bundled Wan2GP engine.
 
 It is **attached, never installed**. We do not download ComfyUI, start it, stop

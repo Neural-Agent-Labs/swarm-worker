@@ -52,7 +52,7 @@ class JobResponse(BaseModel):
     status: JobStatus
     progress: float = Field(default=0.0, ge=0.0, le=1.0)
     progress_text: str = ""
-    # Denoising step counters, when the pipeline reports them. The NAL NET
+    # Denoising step counters, when the pipeline reports them. The SWARM
     # worker has always POSTed these on to the hub -- `worker_agent/agent.py`
     # reads `step` and `total_steps` off this response -- but nothing ever put
     # them here, so every video job showed a bar that sat at 0% and then jumped

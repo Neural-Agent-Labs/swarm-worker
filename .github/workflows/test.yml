@@ -1,0 +1,37 @@
+# What a change has to pass. No GPU, no WanGP engine and no PyTorch: the tests
+# that need the engine skip themselves when Wan2GP/ is absent.
+name: test
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        # Two halves, side by side: in one piece Windows needs 15 minutes.
+        tests: ["tests/test_worker_agent", "tests --ignore=tests/test_worker_agent"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e ".[dev,music]"
+      - run: ruff check .
+      # The files we add to the engine are the ones the pin names.
+      - run: python scripts/pin_engine.py
+      - run: pytest ${{ matrix.tests }} -q --tb=short

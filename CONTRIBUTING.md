@@ -1,4 +1,8 @@
-# Contributing to wan2gp
+# Contributing to SWARM Worker
+
+This repository on GitHub is a copy, made from the repository the worker is
+developed in. A pull request is applied there and comes back with the next
+copy, so expect it to be closed rather than merged.
 
 ## Commit hygiene
 
@@ -33,7 +37,7 @@ feature commits that depend on them, not bundled in.
 
 ## Linting + tests
 
-- `ruff check && ruff format` must be clean before push.
+- `ruff check .` must be clean before push.
 - Add tests under `tests/test_<subsystem>.py`. New SmartQueue affinity
   rules in particular need a regression test in
   `tests/test_smart_queue_v2.py`.

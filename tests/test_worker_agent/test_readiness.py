@@ -297,8 +297,8 @@ def test_a_denied_probe_is_not_a_missing_card(tmp_path, monkeypatch):
 
 
 def test_a_timed_out_probe_is_not_a_missing_card(tmp_path, monkeypatch):
-    """A wedged driver is the single most likely reason the probe fails at all
-    (`docs/HOME_GPU_FIELD_NOTES.md`), and it says nothing about the card."""
+    """A wedged driver is the single most likely reason the probe fails at all,
+    and it says nothing about the card."""
     monkeypatch.setattr(readiness, "_MIN_FREE_GB", 0.0)
     assert readiness.check(tmp_path, _PROBE_TIMEOUT).ready is True
 
@@ -470,7 +470,7 @@ def test_a_repeat_that_fails_to_send_does_not_reset_the_timer():
 
 @pytest.mark.asyncio
 async def test_a_wedged_probe_cannot_hang_the_worker(monkeypatch, tmp_path):
-    """`docs/HOME_GPU_FIELD_NOTES.md` §3: on a wedged driver `nvidia-smi` goes
+    """On a wedged driver `nvidia-smi` goes
     into an uninterruptible sleep and "a timeout on starting the process does
     not save you". `subprocess.run(timeout=...)` is precisely that timeout, and
     on expiry CPython kills the child and then calls `communicate()` with NO

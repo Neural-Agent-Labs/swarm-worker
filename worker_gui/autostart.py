@@ -273,7 +273,7 @@ def _task_xml(*, start_worker: bool) -> str:
     return f"""<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo>
-    <Description>Starts the NAL HIVE worker control panel at logon and keeps it running.</Description>
+    <Description>Starts the SWARM worker control panel at logon and keeps it running.</Description>
     <URI>\\{escape(TASK_NAME)}</URI>
   </RegistrationInfo>
   <Triggers>
@@ -507,9 +507,9 @@ def _unit_text(*, start_worker: bool) -> str:
     """
     workdir = _entry_point().parent
     return f"""[Unit]
-Description=NAL HIVE worker control panel
-Documentation=https://nal.digital/hive
-# The panel binds a local port and the agent polls NAL NET. Neither is fatal to
+Description=SWARM worker control panel
+Documentation=https://nal.digital/swarm
+# The panel binds a local port and the agent polls SWARM. Neither is fatal to
 # get wrong -- the agent retries -- but starting after the network is up saves a
 # minute of red in the log on every boot.
 Wants=network-online.target
@@ -527,7 +527,7 @@ Type=simple
 # absolute path", on the user's machine, at boot.
 WorkingDirectory={_sd_escape(str(workdir))}
 # A user unit inherits nothing from the shell, so everything
-# `launch-hive-worker.sh` exports has to be said again here. Environment= *is*
+# `launch-swarm-worker.sh` exports has to be said again here. Environment= *is*
 # word-split, and the quotes go around the whole NAME=value pair.
 Environment="PYTHONPATH={_sd_escape(str(workdir))}"
 Environment="NAL_WAN2GP_PORT=8050"

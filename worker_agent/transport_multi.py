@@ -1,6 +1,6 @@
 """Running against several groups and the network at the same time.
 
-The ask was specific: an idle machine should take work from NAL NET while its
+The ask was specific: an idle machine should take work from SWARM while its
 own working group is quiet, and go straight back to the group's work the moment
 there is any. One worker, several sources, groups before the hub.
 

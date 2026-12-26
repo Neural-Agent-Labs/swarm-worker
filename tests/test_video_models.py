@@ -194,8 +194,7 @@ async def test_env_pin_outranks_the_job_alias(monkeypatch):
     An operator pinning `NAL_NET_VIDEO_MODEL_TYPE` is keeping one checkpoint warm
     in VRAM; honouring a per-job alias over it would evict and reload the model
     on every job, which is the exact thrash the pin exists to prevent. The
-    worker should instead not advertise aliases it will not honour — see the
-    follow-up note in docs/REVENDOR_2026-08-17-v12.53.md.
+    worker should instead not advertise aliases it will not honour.
     """
     monkeypatch.setenv("NAL_NET_VIDEO_MODEL_TYPE", "ltx2_distilled_gguf_q4_k_m")
     captured = {}

@@ -1,4 +1,4 @@
-"""NAL NET Worker Agent — HTTP polling against Hub, multi-runtime."""
+"""SWARM Worker Agent — HTTP polling against Hub, multi-runtime."""
 
 from __future__ import annotations
 
@@ -228,7 +228,7 @@ async def _hand_back(
 
 
 # A GPU probe that never returns must not become a worker that never returns.
-# `docs/HOME_GPU_FIELD_NOTES.md` §3: on a wedged driver `nvidia-smi` goes into
+# On a wedged driver `nvidia-smi` goes into
 # an uninterruptible sleep where signals are not delivered, and "a timeout on
 # starting the process does not save you". `subprocess.run(timeout=...)` is
 # exactly that timeout -- worse, on expiry CPython kills the child and then
@@ -285,7 +285,7 @@ async def _gpu_probe() -> tuple | None:
         _probe_wedged = True
         logger.warning(
             "The GPU probe did not return within %.0fs — the driver is wedged; skipping "
-            "the GPU check for the rest of this run (see docs/HOME_GPU_FIELD_NOTES.md)",
+            "the GPU check for the rest of this run. A reboot usually clears it",
             _PROBE_BUDGET_SECONDS,
         )
         return None
@@ -745,9 +745,9 @@ async def _partial_text(
 def _pool_label(key: str, name: str = "") -> str:
     """How a source is named to its owner, in the console and the panel."""
     if key == pool_status.PAID_HUB:
-        return "NAL NET"
+        return "SWARM"
     if key == pool_status.FREE_POOL:
-        return "NAL NET free pool"
+        return "SWARM free pool"
     if key.startswith("group:"):
         shown = name[len("group:"):] if name.startswith("group:") else name
         return f"group {shown or key[len('group:'):][:8]}"
@@ -974,7 +974,7 @@ async def run_worker(cfg: WorkerConfig, transport: Transport | None = None) -> N
             "without its text encoder, which is several GB on its own."
         )
 
-    logger.info("Starting NAL NET worker: gpu=%s, vram=%dMB, caps=%s", gpu.model, gpu.vram_mb, caps)
+    logger.info("Starting SWARM worker: gpu=%s, vram=%dMB, caps=%s", gpu.model, gpu.vram_mb, caps)
 
     # The disk floor follows what this worker is handed, not a flat 20 GB: a
     # machine serving only decisions and LLM turns through a local server

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import time
+from contextlib import contextmanager
 
 import httpx
 import pytest
@@ -35,6 +36,21 @@ def _group(name: str = "Studio") -> Group:
 @pytest.fixture
 def state(tmp_path):
     return tmp_path / "group-queue.json"
+
+
+@contextmanager
+def _without_saving(node: GroupNode):
+    """Fill a queue without writing the whole of it to disk for every job.
+
+    Two tests below need several hundred jobs to START from; writing each one
+    out took them four and a half minutes on Windows. What they assert happens
+    after this block, with saving back on.
+    """
+    node._persist = lambda: None
+    try:
+        yield
+    finally:
+        del node._persist
 
 
 # -- the basic promise ------------------------------------------------------
@@ -146,8 +162,9 @@ def test_the_stale_claim_sweep_survives_a_node_that_has_done_a_lot_of_work(state
     # persisting prunes -- so marking as we went left exactly `MAX_FINISHED`
     # behind and the sweep had nothing to trip over. The setup was quietly
     # doing the thing the test exists to catch.
-    finished_ids = [node.submit_local("t2v", "wan2gp", {}) for _ in range(MAX_FINISHED + 5)]
-    stale = [node.submit_local("t2v", "wan2gp", {}) for _ in range(2)]
+    with _without_saving(node):
+        finished_ids = [node.submit_local("t2v", "wan2gp", {}) for _ in range(MAX_FINISHED + 5)]
+        stale = [node.submit_local("t2v", "wan2gp", {}) for _ in range(2)]
     for job_id in finished_ids:
         node._jobs[job_id].state = "done"
     for job_id in stale:
@@ -279,14 +296,19 @@ def test_finished_jobs_do_not_pile_up_forever(state):
 
     g = _group()
     node = GroupNode(g.issue(), state_file=state)
-    for i in range(MAX_FINISHED + 40):
-        job_id = node.submit_local("t2v", "wan2gp", {"n": i})
-        node._jobs[job_id].state = "done"
+    with _without_saving(node):
+        for i in range(MAX_FINISHED + 40):
+            job_id = node.submit_local("t2v", "wan2gp", {"n": i})
+            node._jobs[job_id].state = "done"
+            # Written out, or a fast machine gives them all the same moment and
+            # "the oldest go first" is not a question any more.
+            node._jobs[job_id].submitted_at = 1000.0 + i
+    assert len(node.jobs()) > MAX_FINISHED
     node._persist()
 
     assert len(node.jobs()) == MAX_FINISHED
     # and it is the recent ones that survive
-    assert node._jobs[job_id].params == {"n": MAX_FINISHED + 39}
+    assert {j.params["n"] for j in node.jobs()} == set(range(40, MAX_FINISHED + 40))
 
 
 # -- through a real session -------------------------------------------------

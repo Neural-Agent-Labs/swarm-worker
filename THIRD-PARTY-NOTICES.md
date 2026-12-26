@@ -1,13 +1,15 @@
 # Third-party notices
 
-The NAL Worker package is mostly other people's code. This file says whose,
-under what terms, and — for the one license that constrains what we may do
-with the product — what is settled and what is not.
+This repository is our own code. The things it installs, and the ready-made
+package built from it, are mostly other people's. This file says whose, and
+under what terms.
 
 ## The engine: WanGP / Wan2GP
 
-`Wan2GP/` is a vendored copy of the WanGP engine, under the **WanGP Community
-License 2.0** (`Wan2GP/LICENSE.txt`, shipped as `LICENSES/WANGP-COMMUNITY-2.0.txt`).
+The WanGP engine is not in this repository. `launcher.py install` downloads it
+from its author into `Wan2GP/`, under the **WanGP Community License 2.0**
+(`Wan2GP/LICENSE.txt` after install, `LICENSES/WANGP-COMMUNITY-2.0.txt` in the
+ready-made package).
 
 It is not an OSI license, and the distinction matters here rather than being a
 formality:
@@ -19,28 +21,22 @@ formality:
 | Creating outputs, and selling or licensing those outputs | Embedding it in a paid product |
 | | Paid API / SaaS / hosted / OEM access to it |
 
-Two consequences for this repository:
+Two consequences for anyone running this worker:
 
 **Credit.** The license asks for credit to WanGP when an output created with
 it is directly sold or licensed. The panel carries that credit, and so does
 `LICENSES/INDEX.txt` in the package.
 
-**Open question — not resolved by this file.** A worker that earns on the NAL
-NET network is being paid for access to inference the engine performs. That
-reads as "paid hosted access", which the license places behind a written
-reseller license we do not have. The no-account local and group modes are not
-in question — nobody is paying for anything there. What is in question is the
-hub mode with billing attached, and it is a decision for NAL to make with the
-licensor, not something code can fix.
-
-Recorded here rather than in a comment because it is the kind of thing that
-gets discovered late and expensively.
+**Paid use.** Charging people for jobs the engine runs reads as paid hosted
+access, which needs a written license from the engine's author. Using the worker
+for yourself, for your friends, in a local group or on a hub that charges nobody
+does not. Text, embedding and ComfyUI jobs do not use the engine at all.
 
 ## Redistribution of bundled open-source code
 
 The WanGP license names a sufficient compliance path for bundles: preserve
 in-tree notices, and include standard license texts in a `LICENSES` or similar
-directory. The package does both — the engine tree is copied with its notices
+directory. The ready-made package does both — the engine tree is copied with its notices
 intact -- 42 notice files under `Wan2GP/`, and some 600 across the whole
 package once per-wheel metadata is counted -- and
 `scripts/build-portable.ps1` assembles `LICENSES/` at the package root.
@@ -59,10 +55,10 @@ wheels carry their own metadata in `python/Lib/site-packages/`.
 | `TCL-TK.txt` | Tcl/Tk, shipped inside the interpreter |
 | `INDEX.txt` | Generated at build time: what is in the package and where the rest of the notices live |
 
-## Other vendored trees in this repository
+## Other third-party trees
 
-Not all of these reach the package; they are listed because they are in the
-checkout.
+None of these are in this repository: they appear on a machine after the engine
+or ACE-Step is installed.
 
 | Tree | License |
 |---|---|
@@ -75,7 +71,7 @@ checkout.
 ## Models and weights
 
 No model weights are in this repository or in the package; they are downloaded
-on first run. **They carry their own licenses**, which are neither the engine's
+when you choose a model. **They carry their own licenses**, which are neither the engine's
 nor ours, and several of them restrict commercial use. Anyone shipping a
 worker configured for a particular model needs to read that model's license —
 the download step does not check it and cannot.

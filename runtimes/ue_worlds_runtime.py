@@ -11,7 +11,7 @@ from worker_agent.runtime_adapter import GPUInfo, JobStatus
 
 logger = logging.getLogger("runtime.ue_worlds")
 
-# 8160 is NAL NET's own port, and it answers `/health`. With that as the
+# 8160 is the hub's own port, and it answers `/health`. With that as the
 # default, every machine running a local hub -- the documented dev setup --
 # saw this runtime "installed", advertised the nine 3D models below, and
 # failed every 3D job the hub then sent it against a service that was never

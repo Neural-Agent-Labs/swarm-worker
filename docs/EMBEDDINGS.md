@@ -11,7 +11,7 @@ It is off unless you turn it on, and this page is how.
 
 Everything else the worker does needs the GPU, so it all queues behind
 everything else. Embedding does not: it uses no VRAM and runs while a video is
-generating. On a machine that is already earning, it is close to free capacity.
+generating. On a machine that is already working, it is close to free capacity.
 
 `NAL_BITNET_THREADS` exists because "close to free" is a claim that has to stay
 true. The default is **half the cores**, on the reasoning that taking the whole
@@ -122,7 +122,5 @@ has no way to show you.
 
 ## Billing
 
-There is no `embedding` operation in the nal-net catalog yet, exactly as there
-is none for `llm`. On the paid hub these jobs would pay the worker and charge
-the customer nothing. Local and P2P group modes are unaffected — nothing is
-billed there by design. Adding it needs a nal-users catalog migration.
+The shared SWARM network has no price for embeddings yet. A SWARM Lite hub and
+local groups bill nothing by design.

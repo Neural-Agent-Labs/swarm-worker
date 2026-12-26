@@ -1,6 +1,6 @@
 """The ternary Bonsai models, made routable and billable.
 
-They were running on this machine and invisible to NAL NET: `llama-server` from
+They were running on this machine and invisible to SWARM: `llama-server` from
 the prism-llama fork holding `Ternary-Bonsai-27B-Q2_0.gguf` on 127.0.0.1:8090,
 answering in five seconds, while the hub's catalogue had no text model at all
 and the only text runtime this worker had was Ollama, which cannot load these

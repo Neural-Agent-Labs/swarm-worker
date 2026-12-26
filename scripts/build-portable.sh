@@ -1,8 +1,8 @@
 #!/bin/bash
-# Build a fully portable HIVE SWARM Worker package — no Python install needed on target machine.
+# Build a fully portable SWARM Worker package — no Python install needed on target machine.
 #
 # Embeds the standalone CPython 3.11 distribution itself (not a venv around it)
-# Includes the full HIVE launcher TUI, worker agent, runtimes and model manager.
+# Includes the full launcher TUI, worker agent, runtimes and model manager.
 #
 # Usage: ./scripts/build-portable.sh [VERSION]
 # Example: ./scripts/build-portable.sh 0.2.0
@@ -35,7 +35,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 OUTDIR="dist/nal-worker-${VERSION}"
 PYTHON_VERSION="3.11"
 
-echo "=== Building HIVE SWARM Worker Portable v${VERSION} ==="
+echo "=== Building SWARM Worker Portable v${VERSION} ==="
 
 # ---------------------------------------------------------------------------
 # 0. Refuse macOS before doing any work
@@ -220,6 +220,8 @@ cp    model_manager.py "$OUTDIR/model_manager.py"
 # load-bearing, which is the same omission that once shipped a worker_agent
 # with no p2p/ directory in it.
 cp    engine-model-files.json "$OUTDIR/engine-model-files.json"
+# Which engine this package was built with: launcher.py reads it for `status`.
+cp    engine-pin.json "$OUTDIR/engine-pin.json"
 [ -f ".env.example" ] && cp .env.example "$OUTDIR/.env.example"
 
 # autostart.py is listed with the front door on purpose: it is imported lazily
@@ -266,11 +268,11 @@ EOF
 # ---------------------------------------------------------------------------
 # 9. Create Windows launch script
 # ---------------------------------------------------------------------------
-cat > "$OUTDIR/Launch_HIVE_Worker.bat" << BAT
+cat > "$OUTDIR/Launch_SWARM_Worker.bat" << BAT
 @echo off
-title HIVE SWARM Worker
+title SWARM Worker
 echo ==========================================
-echo   HIVE SWARM Worker v${VERSION}
+echo   SWARM Worker v${VERSION}
 echo   Distributed GPU Inference Network
 echo ==========================================
 echo.
@@ -290,7 +292,7 @@ BAT
 # Keep a service-only fallback
 cat > "$OUTDIR/Launch_Service_Only.bat" << BAT
 @echo off
-title HIVE SWARM Worker - Service Only
+title SWARM Worker - Service Only
 set PYTHONPATH=%~dp0
 set NAL_WAN2GP_PORT=8050
 "%~dp0python\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port %NAL_WAN2GP_PORT%
@@ -307,7 +309,7 @@ BAT
 # `launcher_gui.py` directly, no shell and no root, and it exports the same two
 # variables this script does because a user unit inherits nothing from a login
 # shell. What this script owes the user is a pointer to it.
-cat > "$OUTDIR/launch-hive-worker.sh" << 'SH'
+cat > "$OUTDIR/launch-swarm-worker.sh" << 'SH'
 #!/bin/bash
 set -e
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -315,7 +317,7 @@ export PYTHONPATH="$DIR"
 export NAL_WAN2GP_PORT=8050
 
 echo "=========================================="
-echo "  HIVE SWARM Worker"
+echo "  SWARM Worker"
 echo "  Distributed GPU Inference Network"
 echo "=========================================="
 
@@ -327,20 +329,20 @@ echo "Keep this terminal open while the worker runs, or turn on"
 echo "'Start with this computer' in the panel to install a user service."
 "$DIR/python/bin/python3" "$DIR/launcher_gui.py"
 SH
-chmod +x "$OUTDIR/launch-hive-worker.sh"
+chmod +x "$OUTDIR/launch-swarm-worker.sh"
 
 # ---------------------------------------------------------------------------
 # 11. Create README for end users
 # ---------------------------------------------------------------------------
 cat > "$OUTDIR/README.txt" << README
-HIVE SWARM Worker v${VERSION}
+SWARM Worker v${VERSION}
 ==============================
-Distributed GPU Inference for NAL Network
+Runs AI jobs on your own GPU
 
 QUICK START
 -----------
-  Windows : Double-click  Launch_HIVE_Worker.bat
-  Linux   : Run           ./launch-hive-worker.sh
+  Windows : Double-click  Launch_SWARM_Worker.bat
+  Linux   : Run           ./launch-swarm-worker.sh
 
 Your browser opens a control panel. Everything is done there - no commands
 to type, no Python to install. A small console window stays open behind it;
@@ -350,19 +352,20 @@ SETUP (first time)
 ------------------
   1. Run the launcher (above) - the control panel opens by itself
   2. Click "Sign in" and use your NAL account
-  3. Click "Download required"  (~3-4 GB, one time)
-  4. Click "Start earning" to join the network
+  3. Click "Download required"  (one time; the panel shows the size)
+  4. Click "Start working" to join the shared SWARM network. It is at an
+     early stage and there may be little work on it.
 
 The panel always shows one next step, so just follow the button.
 
 NO BROWSER? (servers, SSH)
 --------------------------
-  Windows : Launch_HIVE_Worker.bat --console
-  Linux   : ./launch-hive-worker.sh --console
+  Windows : Launch_SWARM_Worker.bat --console
+  Linux   : ./launch-swarm-worker.sh --console
 
 KEEP IT RUNNING
 ---------------
-  The worker only earns while the panel runs, so closing the window or
+  The worker only works while the panel runs, so closing the window or
   dropping the SSH session takes your GPU off the network. Turn on
   "Start with my computer" in the panel:
 
@@ -380,19 +383,15 @@ KEEP IT RUNNING
 
 REQUIREMENTS
 ------------
-  - NVIDIA GPU with 8 GB+ VRAM
+  - NVIDIA GPU: 16 GB of VRAM for video, 13 GB for images. Text models run
+    through Ollama and need what the model you choose needs.
   - NVIDIA GPU driver 525+ (no CUDA toolkit needed)
-  - ~5 GB free disk space (Python env ~2.5 GB + models ~3 GB)
-
-EARN CREDITS
-------------
-  Credits are awarded per completed job.
-  Spend them on NAL services: chat, music, video creation, etc.
-  Learn more: https://nal.digital/hive
+  - Disk space for the models you choose (11 to 40 GB each) and 20 GB kept
+    free: below that the worker stops asking for jobs.
 
 SUPPORT
 -------
-  https://nal.digital/worker-help
+  https://github.com/Neural-Agent-Labs/swarm-worker
   Telegram: https://t.me/naldigital
 README
 

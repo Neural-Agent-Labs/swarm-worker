@@ -1,4 +1,4 @@
-"""NAL Worker — Interactive Console UI.
+"""SWARM Worker — Interactive Console UI.
 
 Cross-platform TUI with arrow-key menus, ANSI colors, and NAL branding.
 Pure stdlib — no external dependencies (works before env is set up).
@@ -190,7 +190,7 @@ LOGO_LINES = [
     f"{C.BCYAN}{C.BOLD}    ╝╚╝  ╩ ╩  ╩═╝{C.RESET}",
 ]
 
-TAGLINE = f"{C.DIM}HIVE — Distributed GPU Inference  ·  SWARM Worker{C.RESET}"
+TAGLINE = f"{C.DIM}SWARM Worker  ·  Distributed GPU inference{C.RESET}"
 
 
 def print_header() -> None:
@@ -445,7 +445,7 @@ def _login_flow() -> bool:
 
     w = W()
     print(box_top(w, C.BCYAN))
-    print(box_line(f"{C.BOLD}HIVE Login{C.RESET}", w, C.BCYAN))
+    print(box_line(f"{C.BOLD}Sign in{C.RESET}", w, C.BCYAN))
     print(box_separator(w, C.BCYAN))
     print(box_line(f"  {C.DIM}Log in with your NAL account to join the SWARM{C.RESET}", w, C.BCYAN))
     print(box_bottom(w, C.BCYAN))
@@ -514,7 +514,7 @@ def _login_flow() -> bool:
 
 
 def _account_menu() -> None:
-    """NAL NET account management submenu."""
+    """SWARM account management submenu."""
     sys.path.insert(0, str(ROOT))
     from worker_agent.config import CONFIG_FILE, load_config
 
@@ -525,7 +525,7 @@ def _account_menu() -> None:
 
         w = W()
         print(box_top(w, C.BCYAN))
-        print(box_line(f"{C.BOLD}HIVE Account{C.RESET}", w, C.BCYAN))
+        print(box_line(f"{C.BOLD}NAL account{C.RESET}", w, C.BCYAN))
         print(box_separator(w, C.BCYAN))
 
         if cfg and cfg.is_authenticated:
@@ -687,7 +687,7 @@ def _runtimes_submenu() -> None:
 def build_menu() -> list[MenuItem]:
     installed = _is_installed()
 
-    # Check NAL NET login status
+    # Check SWARM login status
     nal_configured = False
     nal_email = ""
     try:
@@ -713,12 +713,12 @@ def build_menu() -> list[MenuItem]:
 
     items = []
 
-    # Primary action: Start & Earn (only if logged in)
+    # Primary action (only if logged in)
     if nal_configured:
         rt_info = f" [{', '.join(runtime_names)}]" if runtime_names else ""
         items.append(MenuItem(
-            "start_earn", f"Start & Earn ({nal_email}){rt_info}",
-            "Launch worker + join NAL NET marketplace and start earning credits",
+            "start_earn", f"Start working ({nal_email}){rt_info}",
+            "Start the engine and take jobs from SWARM and your groups",
             ["start-earn"],
             available=installed, color=C.BGREEN,
         ))
@@ -726,7 +726,7 @@ def build_menu() -> list[MenuItem]:
     items.extend([
         MenuItem(
             "start", "Start Local Only",
-            "Launch wan2gp service for local use (no NAL NET)",
+            "Launch wan2gp service for local use (no SWARM)",
             ["start"],
             available=installed, color=C.GREEN,
         ),
@@ -738,13 +738,13 @@ def build_menu() -> list[MenuItem]:
         ),
         MenuItem(
             "update", "Update Engine",
-            "Pull latest Wan2GP + install new dependencies (with rollback)",
+            "Bring the engine to this worker's version (with rollback)",
             ["update"],
             available=installed, color=C.BCYAN,
         ),
         MenuItem(
             "models", "Manage Models",
-            "Download, verify and manage AI model weights from R2",
+            "Download, verify and manage model weights",
             [],
             available=installed, color=C.MAGENTA,
         ),
@@ -755,7 +755,7 @@ def build_menu() -> list[MenuItem]:
             color=C.BCYAN,
         ),
         MenuItem(
-            "account", "HIVE Account",
+            "account", "NAL Account",
             "Login, logout, account status" + (f" — {C.BGREEN}{nal_email}{C.RESET}" if nal_configured else ""),
             [],
             color=C.BWHITE,

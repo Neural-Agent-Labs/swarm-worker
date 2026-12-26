@@ -1,8 +1,8 @@
-# Build a fully portable HIVE SWARM Worker package — no Python install needed on target machine.
+# Build a fully portable SWARM Worker package — no Python install needed on target machine.
 #
 # Embeds the standalone CPython 3.11 distribution itself (not a venv around it)
 # The resulting folder can be zipped and handed to any user with an NVIDIA GPU driver.
-# The package includes the full HIVE launcher TUI, worker agent, runtimes and model manager.
+# The package includes the full launcher TUI, worker agent, runtimes and model manager.
 #
 # Usage: .\scripts\build-portable.ps1 [-Version 0.2.0]
 #
@@ -33,7 +33,7 @@ $ScriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $PythonVersion = "3.11"
 $OutDir = "dist\nal-worker-$Version"
 
-Write-Host "=== Building HIVE SWARM Worker Portable v$Version ===" -ForegroundColor Cyan
+Write-Host "=== Building SWARM Worker Portable v$Version ===" -ForegroundColor Cyan
 
 # ---------------------------------------------------------------------------
 # 1. Verify uv is available
@@ -186,7 +186,7 @@ Copy-Item -Recurse "app"           "$OutDir\app"
 Copy-Item -Recurse "worker_agent"  "$OutDir\worker_agent"
 Copy-Item -Recurse "runtimes"      "$OutDir\runtimes"
 # worker_gui is what the .bat actually opens; shipping the package without it
-# would leave Launch_HIVE_Worker.bat pointing at a file that is not there.
+# would leave Launch_SWARM_Worker.bat pointing at a file that is not there.
 Copy-Item -Recurse "worker_gui"    "$OutDir\worker_gui"
 Copy-Item          "launcher_gui.py" "$OutDir\launcher_gui.py"
 Copy-Item          "launcher_ui.py"  "$OutDir\launcher_ui.py"
@@ -200,11 +200,13 @@ Copy-Item          "model_manager.py" "$OutDir\model_manager.py"
 # however many weights the user downloaded. Same omission that once shipped
 # a worker_agent with no p2p directory in it.
 Copy-Item          "engine-model-files.json" "$OutDir\engine-model-files.json"
+# Which engine this package was built with: launcher.py reads it for `status`.
+Copy-Item          "engine-pin.json" "$OutDir\engine-pin.json"
 
 # Fail the build rather than ship a package whose front door is missing.
 foreach ($required in @("worker_gui\server.py", "worker_gui\static\index.html", "launcher_gui.py")) {
     if (-not (Test-Path "$OutDir\$required")) {
-        throw "$required missing from the package - Launch_HIVE_Worker.bat would open nothing."
+        throw "$required missing from the package - Launch_SWARM_Worker.bat would open nothing."
     }
 }
 if (Test-Path ".env.example") {
@@ -294,8 +296,8 @@ foreach ($src in $Embedded.Keys) {
 # exclude rule that started eating notice files.
 $InTree = @(Get-ChildItem -Recurse -File "$OutDir\Wan2GP" -Include "LICENSE*", "COPYING*", "*.license", "license.terms" -ErrorAction SilentlyContinue).Count
 $indexText = @"
-NAL Worker $Version - license notices
-=====================================
+SWARM Worker $Version - license notices
+=======================================
 
 This package is mostly other people's code.
 
@@ -333,7 +335,7 @@ Write-Host "  LICENSES\: 4 texts + INDEX.txt ($InTree in-tree notices preserved 
 # ---------------------------------------------------------------------------
 # 8. Create pre-installed version marker (.worker/version.json)
 #    This tells the launcher TUI that the engine is already installed so
-#    "Start & Earn" is immediately available without running install first.
+#    "Start working" is immediately available without running install first.
 # ---------------------------------------------------------------------------
 Write-Host "Creating version marker..."
 New-Item -ItemType Directory -Force "$OutDir\.worker" | Out-Null
@@ -352,13 +354,13 @@ $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText((Join-Path $PWD "$OutDir\.worker\version.json"), $json, $Utf8NoBom)
 
 # ---------------------------------------------------------------------------
-# 9. Create Windows launch script — runs the HIVE TUI launcher
+# 9. Create Windows launch script — opens the control panel
 # ---------------------------------------------------------------------------
 @'
 @echo off
-title HIVE SWARM Worker
+title SWARM Worker
 echo ==========================================
-echo   HIVE SWARM Worker v__VERSION__
+echo   SWARM Worker v__VERSION__
 echo   Distributed GPU Inference Network
 echo ==========================================
 echo.
@@ -383,12 +385,12 @@ if errorlevel 1 (
     echo Worker failed to start. Check the error messages above.
     pause
 )
-'@.Replace("__VERSION__", $Version) | Set-Content -Encoding ASCII "$OutDir\Launch_HIVE_Worker.bat"
+'@.Replace("__VERSION__", $Version) | Set-Content -Encoding ASCII "$OutDir\Launch_SWARM_Worker.bat"
 
 # Keep a simple "start service only" script as fallback
 @'
 @echo off
-title HIVE SWARM Worker — Service
+title SWARM Worker - Service
 set PYTHONPATH=%~dp0
 set NAL_WAN2GP_PORT=8050
 REM 127.0.0.1, not 0.0.0.0: this is a GPU engine with a job queue, and it
@@ -405,14 +407,14 @@ if errorlevel 1 ( echo Worker failed to start. & pause )
 # ---------------------------------------------------------------------------
 $shContent = @"
 #!/bin/bash
-# HIVE SWARM Worker v$Version
+# SWARM Worker v$Version
 set -e
 DIR="`$(cd "`$(dirname "`$0")" && pwd)"
 export PYTHONPATH="`$DIR"
 export NAL_WAN2GP_PORT=8050
 
 echo "=========================================="
-echo "  HIVE SWARM Worker v$Version"
+echo "  SWARM Worker v$Version"
 echo "  Distributed GPU Inference Network"
 echo "=========================================="
 
@@ -425,20 +427,20 @@ echo "Opening the control panel in your browser..."
 # No BOM: these three bytes would sit in front of `#!/usr/bin/env bash`, and a
 # shebang is only a shebang when `#!` are the file's first two bytes -- with a
 # BOM the kernel refuses to exec it at all on Linux and macOS.
-[System.IO.File]::WriteAllText((Join-Path $PWD "$OutDir\launch-hive-worker.sh"), $shContent, $Utf8NoBom)
+[System.IO.File]::WriteAllText((Join-Path $PWD "$OutDir\launch-swarm-worker.sh"), $shContent, $Utf8NoBom)
 
 # ---------------------------------------------------------------------------
 # 11. Create README for end users
 # ---------------------------------------------------------------------------
 $readmeContent = @"
-HIVE SWARM Worker v$Version
+SWARM Worker v$Version
 ==============================
-Distributed GPU Inference for NAL Network
+Runs AI jobs on your own GPU
 
 QUICK START
 -----------
-  Windows : Double-click  Launch_HIVE_Worker.bat
-  Linux   : Run           ./launch-hive-worker.sh
+  Windows : Double-click  Launch_SWARM_Worker.bat
+  Linux   : Run           ./launch-swarm-worker.sh
 
 Your browser opens a control panel. Everything is done there - no commands
 to type, no Python to install. A small console window stays open behind it;
@@ -446,13 +448,14 @@ leave it open while the worker runs.
 
 SETUP (first time)
 ------------------
-There are two ways to run this worker, and the panel offers both.
+There are three ways to run this worker.
 
-  A. Work for NAL NET and earn credits (needs a free NAL account)
+  A. Work for the shared SWARM network (needs a free NAL account).
+     The network is at an early stage and there may be little work on it.
        1. Run the launcher (above) - the control panel opens by itself
        2. Click "Sign in" and use your NAL account
-       3. Click "Download required"  (~3-4 GB, one time)
-       4. Click "Start earning" to join the network
+       3. Click "Download required"  (one time; the panel shows the size)
+       4. Click "Start working" to join the network
 
   B. Work only for your own machines - no account, nothing billed
        1. Run the launcher, find "Local group" in the panel
@@ -465,6 +468,11 @@ There are two ways to run this worker, and the panel offers both.
      password. Both modes can run at once: your machines get first claim on
      the work and the network fills the idle time.
 
+  C. Work for a hub you run yourself (SWARM Lite) - no account
+       Set the variables SWARM_HUB_URL and SWARM_HUB_KEY to the address and
+       the key of your hub, run the launcher, and click "Start working".
+       The hub: https://github.com/Neural-Agent-Labs/swarm-lite
+
 The panel always shows one next step, so just follow the button.
 
 IF THE OTHER MACHINES CANNOT SEE EACH OTHER
@@ -475,20 +483,16 @@ whatever failed. Approve the Windows prompt when it appears.
 
 NO BROWSER? (servers, SSH)
 --------------------------
-  Windows : Launch_HIVE_Worker.bat --console
-  Linux   : ./launch-hive-worker.sh --console
+  Windows : Launch_SWARM_Worker.bat --console
+  Linux   : ./launch-swarm-worker.sh --console
 
 REQUIREMENTS
 ------------
-  - NVIDIA GPU with 8 GB+ VRAM
+  - NVIDIA GPU: 16 GB of VRAM for video, 13 GB for images. Text models run
+    through Ollama and need what the model you choose needs.
   - NVIDIA GPU driver 525+ (no CUDA toolkit needed - bundled in PyTorch)
-  - ~5 GB free disk space (Python env ~2.5 GB + first model ~3 GB)
-
-EARN CREDITS
-------------
-  Credits are awarded per completed job (video, music, image generation).
-  Spend them on any NAL service: cloud chat, music, video creation, etc.
-  Learn more: https://nal.digital/hive
+  - Disk space for the models you choose (11 to 40 GB each) and 20 GB kept
+    free: below that the worker stops asking for jobs.
 
 CREDITS AND LICENSES
 --------------------
@@ -503,7 +507,7 @@ CREDITS AND LICENSES
 
 SUPPORT
 -------
-  https://nal.digital/worker-help
+  https://github.com/Neural-Agent-Labs/swarm-worker
   Telegram: https://t.me/naldigital
 "@
 [System.IO.File]::WriteAllText((Join-Path $PWD "$OutDir\README.txt"), $readmeContent, $Utf8NoBom)

@@ -1,4 +1,4 @@
-"""NAL Worker Launcher — cross-platform installer, updater and runner for wan2gp.
+"""SWARM Worker Launcher — cross-platform installer, updater and runner for wan2gp.
 
 Usage:
     python launcher.py install   [--env venv|uv|conda]  First-time GPU setup
@@ -16,6 +16,7 @@ import argparse
 import json
 import os
 import secrets
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -35,6 +36,10 @@ UPDATE_LOG = WORKER_DIR / "update.log"
 
 ENGINE_REPO = "https://github.com/deepbeepmeep/Wan2GP.git"
 ENGINE_BRANCH = "main"
+# The upstream commit this worker was tested with, and the files we add to it.
+# Written by scripts/pin_engine.py; followed by `install` and `update`.
+ENGINE_PIN_FILE = ROOT / "engine-pin.json"
+ENGINE_OVERLAY_DIR = ROOT / "engine-overlay"
 
 # Our extra dependencies (installed into the same env as Wan2GP)
 WRAPPER_DEPS = [
@@ -343,6 +348,11 @@ def write_json(path: Path, data: dict) -> None:
 # Environment resolution (reuses Wan2GP's envs.json)
 # ---------------------------------------------------------------------------
 
+# Directory names to look for when there is no envs.json: ours, then the ones
+# upstream's setup.py proposes.
+ENGINE_ENV_NAMES = ("env", "venv", ".venv", "env_venv", "env_uv", "env_conda")
+
+
 def get_envs_data() -> dict:
     """Read Wan2GP's envs.json to find the active environment."""
     return read_json(ENGINE_DIR / "envs.json")
@@ -356,7 +366,7 @@ def resolve_python() -> str:
 
     if not active or active not in envs:
         # Fallback: look for env/ directory directly
-        for candidate in ["env", "venv", ".venv"]:
+        for candidate in ENGINE_ENV_NAMES:
             d = ENGINE_DIR / candidate
             for rel in (
                 Path("python.exe"),           # conda root (Windows)
@@ -371,7 +381,9 @@ def resolve_python() -> str:
 
     env_info = envs[active]
     env_type = env_info.get("type", "venv")
-    env_path = env_info.get("path", "")
+    # Upstream's setup.py writes `./env_venv`, relative to the engine it ran
+    # in, not to us. An absolute path passes through the join unchanged.
+    env_path = str(ENGINE_DIR / env_info.get("path", ""))
 
     if env_type == "conda":
         # conda may have python in root (Windows) or bin/ (Linux)
@@ -451,11 +463,83 @@ def engine_pull() -> bool:
     return r.returncode == 0
 
 
-def engine_checkout(commit: str) -> bool:
+def engine_pin() -> str:
+    """The upstream commit to run, or "" when this copy carries no pin."""
+    return str(read_json(ENGINE_PIN_FILE).get("upstream_commit") or "")
+
+
+def engine_has(commit: str) -> bool:
+    """Whether the engine's HEAD is `commit` or something built on top of it."""
+    r = run(["git", "merge-base", "--is-ancestor", commit, "HEAD"],
+            cwd=ENGINE_DIR, capture=True, check=False)
+    return r.returncode == 0
+
+
+def engine_behind_pin() -> bool:
+    """Whether the engine still has to be moved to the pinned commit.
+
+    An engine that already contains the pin is not behind: that is the owner
+    who asked for the newest one, and the development machine, whose engine is
+    a merge of ours that exists on no remote.
+    """
+    pin = engine_pin()
+    try:
+        return bool(pin) and engine_is_git_checkout() and not engine_has(pin)
+    except FileNotFoundError:  # no git: nothing here can move the engine anyway
+        return False
+
+
+def engine_move_to_pin(fresh: bool = False) -> bool:
+    """Put the engine on the pinned commit. Returns True when it is there.
+
+    `fresh` is a clone nothing was checked out of yet. Its HEAD is the tip of
+    upstream, which contains the pin, and would pass for an engine somebody
+    chose to run newer than ours.
+    """
+    if not engine_is_git_checkout():
+        log("Engine is not a git checkout — leaving it as it is.")
+        return True
+    pin = engine_pin()
+    if not pin:
+        log(f"{ENGINE_PIN_FILE.name} names no engine commit.", "ERROR")
+        return False
+    if not fresh and not engine_behind_pin():
+        return True
+    # The branch first, because it is what makes the ancestry below readable;
+    # then the commit by itself, for one upstream has since rewritten away.
+    run(["git", "fetch", "origin", ENGINE_BRANCH], cwd=ENGINE_DIR, capture=True, check=False)
+    known = ["git", "cat-file", "-e", f"{pin}^{{commit}}"]
+    if run(known, cwd=ENGINE_DIR, capture=True, check=False).returncode != 0:
+        run(["git", "fetch", "origin", pin], cwd=ENGINE_DIR, capture=True, check=False)
+        if run(known, cwd=ENGINE_DIR, capture=True, check=False).returncode != 0:
+            log(f"Engine commit {pin[:12]} could not be fetched from {ENGINE_REPO}.", "ERROR")
+            return False
+    local = run(["git", "rev-list", "--count", "HEAD", f"^origin/{ENGINE_BRANCH}", f"^{pin}"],
+                cwd=ENGINE_DIR, capture=True, check=False).stdout.strip()
+    if local != "0":
+        log(f"The engine has commits of its own; not moving it to {pin[:12]}.", "ERROR")
+        return False
+    return engine_checkout(pin, force=fresh)
+
+
+def apply_engine_overlay(replace: bool = False) -> None:
+    """Copy the files we add to the engine into it.
+
+    Missing ones always; a file that is there and differs only when the engine
+    has just been moved, so an owner's edit survives an ordinary start.
+    """
+    for rel in read_json(ENGINE_PIN_FILE).get("overlay") or {}:
+        source, target = ENGINE_OVERLAY_DIR / rel, ENGINE_DIR / rel
+        if source.is_file() and (replace or not target.exists()):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, target)
+
+
+def engine_checkout(commit: str, force: bool = False) -> bool:
     """Checkout a specific commit (for rollback)."""
     if not engine_is_git_checkout():
         return False
-    r = run(["git", "checkout", commit], cwd=ENGINE_DIR, check=False)
+    r = run(["git", "checkout", *(["-f"] if force else []), commit], cwd=ENGINE_DIR, check=False)
     return r.returncode == 0
 
 
@@ -556,7 +640,9 @@ def smoke_test() -> bool:
     else:
         cmd = [py, "-c", test_script]
 
-    r = run(cmd, cwd=ROOT, capture=True, check=False)
+    # `app.config` defaults to a path on the machine this service grew up on.
+    r = run(cmd, cwd=ROOT, capture=True, check=False,
+            env_vars={"NAL_WAN2GP_WAN2GP_PATH": str(ENGINE_DIR)})
     ok = "SMOKE_OK" in r.stdout
     if not ok and r.stderr:
         # Log first error line for debugging
@@ -571,7 +657,7 @@ def smoke_test() -> bool:
 
 def _has_env() -> bool:
     """Check if a Python environment directory exists (env/, venv/, etc.)."""
-    for candidate in ["env", "venv", ".venv"]:
+    for candidate in ENGINE_ENV_NAMES:
         d = ENGINE_DIR / candidate
         for rel in (
             Path("python.exe"),
@@ -616,31 +702,44 @@ def _adopt_existing() -> bool:
     return True
 
 
-def cmd_install(env_type: str = "venv") -> None:
-    """First-time installation: clone engine, setup GPU env, install our deps."""
-    log("=== NAL Worker — First-Time Setup ===")
+def cmd_install(env_type: str = "venv", latest_engine: bool = False) -> None:
+    """First-time installation: clone engine, setup GPU env, install our deps.
+
+    The engine is the commit in engine-pin.json, the one this worker was
+    tested with; `latest_engine` takes the tip of upstream instead.
+    """
+    log("=== SWARM Worker — First-Time Setup ===")
 
     # Fast path: adopt existing working installation
     if _adopt_existing():
         # Still install our wrapper deps to be safe
-        log("Installing NAL Worker service dependencies...")
+        log("Installing the worker's own dependencies...")
         pip = resolve_pip()
         deps_str = " ".join(f'"{d}"' for d in WRAPPER_DEPS)
         run(f"{pip} {deps_str}", check=False)
         log("=== Existing installation adopted! Run: python launcher.py start ===")
         return
 
-    # Step 1: Ensure engine is present
-    if not (ENGINE_DIR / "wgp.py").exists():
-        if (ENGINE_DIR / ".git").exists():
-            log("Engine directory exists but wgp.py missing, pulling...")
-            engine_pull()
-        else:
-            log(f"Cloning Wan2GP engine from {ENGINE_REPO}...")
-            run(["git", "clone", "--branch", ENGINE_BRANCH, ENGINE_REPO, str(ENGINE_DIR)])
+    # Step 1: Ensure engine is present, at the version we mean
+    fresh = not (ENGINE_DIR / "wgp.py").exists()
+    if not fresh:
+        log("Wan2GP engine already present.")
+    elif shutil.which("git") is None:
+        log("The engine is downloaded with git, and git is not on this computer. "
+            "Install it from https://git-scm.com and run this again.", "ERROR")
+        sys.exit(1)
+    elif not engine_is_git_checkout():
+        log(f"Cloning Wan2GP engine from {ENGINE_REPO}...")
+        run(["git", "clone", "--no-checkout", "--branch", ENGINE_BRANCH, ENGINE_REPO, str(ENGINE_DIR)])
+    if latest_engine:
+        ready = (not fresh or engine_checkout(ENGINE_BRANCH, force=True)) and engine_pull()
     else:
-        log("Wan2GP engine already present, pulling latest...")
-        engine_pull()
+        ready = engine_move_to_pin(fresh=fresh)
+    if not ready:
+        log("The engine is not at the version this worker needs. Installation stopped.", "ERROR")
+        sys.exit(1)
+    apply_engine_overlay(replace=True)
+    log(f"Engine at {engine_commit()}" + ("" if latest_engine else " (the version this worker was tested with)"))
 
     # Step 2: Run Wan2GP's own setup.py (GPU detection + torch + kernels)
     log("Running Wan2GP GPU setup (this may take a while)...")
@@ -652,7 +751,7 @@ def cmd_install(env_type: str = "venv") -> None:
     run([sys.executable, str(wan2gp_setup), "install", "--env", env_type], cwd=ENGINE_DIR)
 
     # Step 3: Install our wrapper deps into the same env
-    log("Installing NAL Worker service dependencies...")
+    log("Installing the worker's own dependencies...")
     pip = resolve_pip()
     deps_str = " ".join(f'"{d}"' for d in WRAPPER_DEPS)
     run(f"{pip} {deps_str}")
@@ -672,21 +771,32 @@ def cmd_install(env_type: str = "venv") -> None:
     log("=== Installation complete! Run: python launcher.py start ===")
 
 
-def cmd_update(force: bool = False) -> bool:
-    """Update engine + deps with snapshot rollback on failure.
+def cmd_update(force: bool = False, latest_engine: bool = False) -> bool:
+    """Bring engine + deps to the pinned version, rolling back on failure.
+
+    Every start runs this, so it follows engine-pin.json and not upstream:
+    otherwise the engine changes under a working machine on the day somebody
+    else pushes. `latest_engine` asks for the tip of upstream.
 
     Returns True if update succeeded or was skipped.
     """
     log("Checking for updates...")
 
     local = engine_commit()
-    remote = engine_remote_commit()
+    if latest_engine:
+        remote = engine_remote_commit()
+        behind = local != remote
+    else:
+        remote = engine_pin()[:12]
+        behind = engine_behind_pin()
 
-    if local == remote and not force:
+    if not behind and not force:
+        if engine_is_git_checkout():
+            apply_engine_overlay()
         log("Already up to date.")
         return True
 
-    if local != remote:
+    if behind:
         log(f"Update available: {local} -> {remote}")
     elif force:
         log("Forcing update...")
@@ -696,11 +806,13 @@ def cmd_update(force: bool = False) -> bool:
     snapshot_meta = read_json(snapshot_meta_path)
     log_to_file(f"Update started: {local} -> {remote}")
 
-    # Pull engine
-    if not engine_pull():
-        log("git pull failed — aborting update", "ERROR")
-        log_to_file("Update failed: git pull error")
+    # Move the engine
+    if not (engine_pull() if latest_engine else engine_move_to_pin()):
+        log("Could not move the engine — aborting update", "ERROR")
+        log_to_file("Update failed: engine not moved")
         return False
+    if behind:
+        apply_engine_overlay(replace=True)
 
     # Update deps
     pip = resolve_pip()
@@ -841,7 +953,7 @@ def _engine_died(code: int, *, during_startup: bool) -> None:
 
 
 def cmd_start(no_update: bool = False, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
-    """Start the NAL Worker service."""
+    """Start the engine service."""
 
     # Pre-flight check
     if not (ENGINE_DIR / "wgp.py").exists():
@@ -874,7 +986,7 @@ def cmd_start(no_update: bool = False, host: str = DEFAULT_HOST, port: int = DEF
     # Start service
     py = resolve_python()
     ver_data = read_json(VERSION_FILE)
-    log(f"Starting NAL Worker (engine: {ver_data.get('engine_commit', '?')}, port: {port})")
+    log(f"Starting SWARM Worker (engine: {ver_data.get('engine_commit', '?')}, port: {port})")
 
     # Set PYTHONPATH so our app/ imports work alongside Wan2GP
     env_vars = {
@@ -933,7 +1045,7 @@ def cmd_status() -> None:
     """Display current worker status."""
     print()
     print("=" * 60)
-    print(f"{'NAL WORKER STATUS':^60}")
+    print(f"{'SWARM WORKER STATUS':^60}")
     print("=" * 60)
 
     # Version info
@@ -989,16 +1101,15 @@ def cmd_status() -> None:
         latest = read_json(snaps[-1])
         print(f"  Latest:         {latest.get('label', '?')} ({latest.get('timestamp', '?')[:19]})")
 
-    # Remote check
+    # Engine version against the pin
     print()
     local = engine_commit()
-    remote = engine_remote_commit()
-    if local == remote:
-        print(f"  Updates:        Up to date ({local})")
-    elif remote != "unknown":
-        print(f"  Updates:        Available ({local} -> {remote})")
+    if not (ENGINE_DIR / "wgp.py").exists():
+        print("  Engine update:  engine not installed")
+    elif engine_behind_pin():
+        print(f"  Engine update:  Available ({local} -> {engine_pin()[:12]})")
     else:
-        print("  Updates:        Could not check (offline?)")
+        print(f"  Engine update:  Up to date ({local})")
 
     print()
     print("=" * 60)
@@ -1006,8 +1117,8 @@ def cmd_status() -> None:
 
 
 def cmd_join_net() -> None:
-    """Start worker agent and connect to NAL NET."""
-    log("Starting NAL NET worker agent...")
+    """Start worker agent and connect to SWARM."""
+    log("Starting SWARM worker agent...")
 
     python = resolve_python()
     if not python:
@@ -1114,7 +1225,7 @@ def _light_mode() -> bool:
 
 def _run_light_agent(cfg) -> None:
     """Run the agent alone, on this interpreter, until it exits."""
-    log("Starting NAL NET worker agent (light: no video engine)...")
+    log("Starting SWARM worker agent (light: no video engine)...")
     env = os.environ.copy()
     env.update({
         "PYTHONIOENCODING": "utf-8",
@@ -1147,7 +1258,7 @@ def _work_sources(cfg, *, groups: list) -> list[str]:
     """
     out: list[str] = []
     if cfg is not None and cfg.is_authenticated:
-        out.append("NAL NET")
+        out.append("SWARM")
     if cfg is not None and cfg.free_pool_key and (cfg.free_pool_url or "").strip():
         out.append(f"your hub {cfg.free_pool_url.strip()}")
     for g in groups:
@@ -1156,7 +1267,7 @@ def _work_sources(cfg, *, groups: list) -> list[str]:
 
 
 def cmd_start_earn(no_update: bool = False, host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
-    """Start wan2gp service AND NAL NET worker agent together."""
+    """Start wan2gp service AND SWARM worker agent together."""
     import threading
 
     light = _light_mode()
@@ -1194,9 +1305,9 @@ def cmd_start_earn(no_update: bool = False, host: str = DEFAULT_HOST, port: int 
 
     sources = _work_sources(cfg, groups=groups)
     if not sources:
-        log("Nothing to work for: not logged in to NAL NET, no hub key, no local group.", "ERROR")
+        log("Nothing to work for: not logged in to SWARM, no hub key, no local group.", "ERROR")
         log("Log in from the launcher menu, create/join a group in the panel, or set", "ERROR")
-        log("NAL_NET_FREE_POOL_URL and NAL_NET_FREE_POOL_KEY to work for your own hub.", "ERROR")
+        log("SWARM_HUB_URL and SWARM_HUB_KEY to work for your own hub (SWARM Lite).", "ERROR")
         sys.exit(1)
     log(f"Working for: {', '.join(sources)}")
     if not (cfg and cfg.is_authenticated):
@@ -1230,7 +1341,7 @@ def cmd_start_earn(no_update: bool = False, host: str = DEFAULT_HOST, port: int 
 
     py = resolve_python()
     ver_data = read_json(VERSION_FILE)
-    log(f"Starting NAL Worker (engine: {ver_data.get('engine_commit', '?')}, port: {port})")
+    log(f"Starting SWARM Worker (engine: {ver_data.get('engine_commit', '?')}, port: {port})")
 
     env_vars = {
         "PYTHONPATH": str(ROOT),
@@ -1369,7 +1480,7 @@ def cmd_start_earn(no_update: bool = False, host: str = DEFAULT_HOST, port: int 
             _time.sleep(2)
 
     # Start worker agent (blocks)
-    log("Starting NAL NET worker agent...")
+    log("Starting SWARM worker agent...")
     full_env = os.environ.copy()
     full_env.update(env_vars)
 
@@ -1418,7 +1529,7 @@ def cmd_start_earn(no_update: bool = False, host: str = DEFAULT_HOST, port: int 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="NAL Worker Launcher — install, update and run wan2gp worker",
+        description="SWARM Worker Launcher — install, update and run the worker",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     sub = parser.add_subparsers(dest="command", help="Command to run")
@@ -1427,9 +1538,11 @@ def main() -> None:
     p_install = sub.add_parser("install", help="First-time GPU setup")
     p_install.add_argument("--env", default="venv", choices=["venv", "uv", "conda"],
                            help="Environment type (default: venv)")
+    latest_help = "Take the newest WanGP instead of the version this worker was tested with"
+    p_install.add_argument("--latest-engine", action="store_true", help=latest_help)
 
     # start
-    p_start = sub.add_parser("start", help="Start the worker (default)")
+    p_start = sub.add_parser("start", help="Start the engine only, for local use (default)")
     p_start.add_argument("--no-update", action="store_true", help="Skip update check")
     p_start.add_argument("--host", default=DEFAULT_HOST, help=f"Bind host (default: {DEFAULT_HOST})")
     p_start.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"Bind port (default: {DEFAULT_PORT})")
@@ -1437,6 +1550,7 @@ def main() -> None:
     # update
     p_update = sub.add_parser("update", help="Update engine and dependencies")
     p_update.add_argument("--force", action="store_true", help="Force update even if up to date")
+    p_update.add_argument("--latest-engine", action="store_true", help=latest_help)
 
     # rollback
     sub.add_parser("rollback", help="Restore previous version")
@@ -1445,10 +1559,10 @@ def main() -> None:
     sub.add_parser("status", help="Show version and environment info")
 
     # join-net
-    sub.add_parser("join-net", help="Join NAL NET as a worker (earn credits)")
+    sub.add_parser("join-net", help="Start the agent only: take work, without starting the engine")
 
     # start-earn
-    p_start_earn = sub.add_parser("start-earn", help="Start worker + join NAL NET (earn credits)")
+    p_start_earn = sub.add_parser("start-earn", help="Start the engine and take work: from your own hub, a group or SWARM")
     p_start_earn.add_argument("--no-update", action="store_true", help="Skip update check")
     p_start_earn.add_argument("--host", default=DEFAULT_HOST, help=f"Bind host (default: {DEFAULT_HOST})")
     p_start_earn.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"Bind port (default: {DEFAULT_PORT})")
@@ -1465,11 +1579,11 @@ def main() -> None:
         return
 
     if args.command == "install":
-        cmd_install(env_type=args.env)
+        cmd_install(env_type=args.env, latest_engine=args.latest_engine)
     elif args.command == "start":
         cmd_start(no_update=args.no_update, host=args.host, port=args.port)
     elif args.command == "update":
-        cmd_update(force=args.force)
+        cmd_update(force=args.force, latest_engine=args.latest_engine)
     elif args.command == "rollback":
         cmd_rollback()
     elif args.command == "status":

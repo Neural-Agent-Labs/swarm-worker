@@ -1,0 +1,62 @@
+# Builds the source release: this repository in one zip, with the launchers.
+# The WanGP engine and PyTorch are NOT in it and must not be: `launcher.py
+# install` downloads them from their own authors on the user's machine.
+#
+# A v* tag also publishes the zip and its checksum as a GitHub release.
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+      - name: Every file compiles
+        run: python -m compileall -q app runtimes services scripts tests worker_agent worker_gui launcher.py launcher_gui.py launcher_ui.py model_manager.py
+      - name: Build the zip
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          [ "$GITHUB_REF_TYPE" = tag ] || VERSION="dev-${GITHUB_SHA::8}"
+          NAME="swarm-worker-$VERSION"
+          mkdir -p dist
+          git archive --format=zip --prefix="$NAME/" -o "dist/$NAME.zip" HEAD
+          (cd dist && sha256sum "$NAME.zip" > "$NAME.zip.sha256")
+          echo "NAME=$NAME" >> "$GITHUB_ENV"
+      - name: The zip works on its own
+        run: |
+          (cd dist && sha256sum -c "$NAME.zip.sha256")
+          mkdir unpacked && cd unpacked && unzip -q "../dist/$NAME.zip" && cd "$NAME"
+          test ! -e Wan2GP
+          test -f nal-worker.bat && test -f nal-worker.sh
+          python scripts/pin_engine.py
+          python launcher.py install --help
+          python launcher.py status
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ${{ env.NAME }}
+          path: dist/
+  release:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.sha256 --repo "$GITHUB_REPOSITORY" --title "SWARM Worker ${GITHUB_REF_NAME#v}" --generate-notes

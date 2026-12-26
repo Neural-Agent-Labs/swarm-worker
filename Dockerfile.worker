@@ -64,7 +64,7 @@ RUN . .venv/bin/activate && \
 # ---------------------------------------------------------------------------
 # Application source
 #
-# Two processes live in this image and BOTH are needed for a NAL NET worker:
+# Two processes live in this image and BOTH are needed for a SWARM worker:
 #
 #   1. the engine  — `app.main:app` on :8050, the default CMD below;
 #   2. the agent   — `python -m worker_agent`, which polls the nal-net Hub and

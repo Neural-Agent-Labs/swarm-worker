@@ -162,7 +162,7 @@ def test_the_page_says_when_a_machine_will_not_be_paid_at_all():
     assert "w.payout_blocked_reason" in page
     assert "payout_disabled" in page
     assert "no_stake" in page
-    assert "not earning" in page
+    assert "not paid: " in page
     # And it is actually put on the card. Building the string and never
     # concatenating it is the shape this file cannot otherwise catch: every
     # assertion above passes on a page that renders none of it.

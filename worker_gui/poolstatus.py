@@ -215,7 +215,7 @@ def merge(
     `{"ok": False, "error": str}`; a hub not asked is simply absent.
     """
     hubs = hubs or {}
-    labels = {PAID_HUB: "NAL NET", FREE_POOL: "the free pool"}
+    labels = {PAID_HUB: "SWARM", FREE_POOL: "the free pool"}
     for key, rec in ((agent or {}).get("sources") or {}).items():
         if isinstance(rec, dict) and rec.get("label"):
             labels[key] = str(rec["label"])

@@ -447,7 +447,7 @@ def _cmd_prefer(args: argparse.Namespace) -> None:
         note = " (takes turns with the others on this priority)" if shared > 1 else ""
         label = rec.get("name") or rec.get("gid", "")[:8]
         print(f"      {i}. {label}   priority {mine}{note}")
-    print("\n  NAL NET is always last, so group work is never billed.\n")
+    print("\n  SWARM is always last, so group work is never billed.\n")
 
 
 def _revocation_wiring(rec: dict[str, Any]) -> dict[str, Any]:

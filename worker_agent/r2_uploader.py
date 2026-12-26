@@ -1,6 +1,6 @@
 """Upload inference results to Cloudflare R2.
 
-For NAL NET workers, use pre-signed URLs from Hub instead.
+For SWARM workers, use pre-signed URLs from Hub instead.
 This module is kept for local/standalone use.
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ def result_public_url(key: str) -> str:
 async def upload_result(local_path: Path, job_id: str,
                         endpoint: str = "", access_key: str = "",
                         secret_key: str = "", bucket: str = "nalworker") -> str:
-    """Upload result to R2. For NAL NET, prefer pre-signed URLs from Hub instead."""
+    """Upload result to R2. For SWARM, prefer pre-signed URLs from Hub instead."""
     import boto3
     from botocore.config import Config
 

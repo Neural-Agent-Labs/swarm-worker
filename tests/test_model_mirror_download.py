@@ -182,7 +182,7 @@ def test_a_missing_or_broken_checksum_file_is_not_fatal(tmp_path, monkeypatch):
 
 
 def test_the_checksum_file_written_by_the_mirror_is_readable_here(tmp_path, monkeypatch):
-    """Pins the contract between `scripts/mirror_models_to_r2.py` and this."""
+    """Pins the format the mirroring tool writes."""
     import json
 
     f = tmp_path / "model-checksums.json"

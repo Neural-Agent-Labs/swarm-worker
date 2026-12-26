@@ -49,8 +49,7 @@ contents of the exception strings this module is pointed at today.
 Evidence is read from caches (`gpu.probe_load`, which is cached and never
 raises) and from `shutil.disk_usage`. Nothing here spawns `nvidia-smi`: the
 failure being recorded is very often a wedged driver, where the probe enters an
-uninterruptible sleep that no timeout escapes (`docs/HOME_GPU_FIELD_NOTES.md`
-§3). A diagnostics module that hangs the worker it is diagnosing is worse than
+uninterruptible sleep that no timeout escapes. A diagnostics module that hangs the worker it is diagnosing is worse than
 no diagnostics.
 """
 

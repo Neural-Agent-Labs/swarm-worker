@@ -21,10 +21,32 @@ CONFIG_FILE = WORKER_DIR / "config.json"
 MACHINE_FILE = WORKER_DIR / "machine-id"
 
 
+#: Second names for the self-hosted hub slot, by `NAL_NET_*` suffix. The
+#: product is SWARM and the hub you run is SWARM Lite; the older names are in
+#: shell profiles and unit files and in what hubs print, so they stay and win.
+_ENV_ALIASES: dict[str, str] = {
+    "FREE_POOL_URL": "SWARM_HUB_URL",
+    "FREE_POOL_KEY": "SWARM_HUB_KEY",
+}
+
+
+def _alias_value(suffix: str) -> str:
+    """What the second name of `NAL_NET_{suffix}` holds, or "" if it has none."""
+    alias = _ENV_ALIASES.get(suffix)
+    return os.environ.get(alias, "").strip() if alias else ""
+
+
 def get_config_value(key: str, default: str = "") -> str:
-    """Get config value: env var NAL_NET_{KEY} takes priority, then default."""
-    env_key = f"NAL_NET_{key.upper()}"
-    return os.environ.get(env_key, default)
+    """Env var NAL_NET_{KEY}, then its alias if it has one, then the default.
+
+    An old name set to nothing gives way to an alias that says something, and
+    is otherwise returned as it is: an empty pool address turns the pool off.
+    """
+    suffix = key.upper()
+    raw = os.environ.get(f"NAL_NET_{suffix}")
+    if raw is not None and raw.strip():
+        return raw
+    return _alias_value(suffix) or (default if raw is None else raw)
 
 
 def machine_id() -> str:
@@ -287,7 +309,7 @@ _ENV_OVERRIDABLE: dict[str, str] = {
 
 
 def apply_env_overrides(cfg: WorkerConfig) -> WorkerConfig:
-    """Overlay `NAL_NET_*` environment variables onto `cfg`, in place.
+    """Overlay `NAL_NET_*` variables (and their aliases) onto `cfg`, in place.
 
     Environment WINS over the saved file. That is the direction README.md
     promises ("Override config with env vars"), and it is the one that makes
@@ -298,7 +320,7 @@ def apply_env_overrides(cfg: WorkerConfig) -> WorkerConfig:
     only `NAL_NET_HUB_URL`) leaves the rest of a logged-in config intact.
     """
     for field_name, env_suffix in _ENV_OVERRIDABLE.items():
-        raw = os.environ.get(f"NAL_NET_{env_suffix}", "").strip()
+        raw = os.environ.get(f"NAL_NET_{env_suffix}", "").strip() or _alias_value(env_suffix)
         if not raw:
             continue
         if field_name == "user_id":

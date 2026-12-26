@@ -124,11 +124,21 @@ def read_tree() -> dict[str, Any]:
     # Scoped to `defaults/` deliberately. A blanket untracked check would flag
     # every install artefact and be turned off within a week; `defaults/` is
     # where a file that must ship actually goes.
-    stray = [
-        line.strip()
-        for line in _git("ls-files", "--others", "--exclude-standard", "defaults").splitlines()
-        if line.strip()
-    ]
+    #
+    # A file identical to its copy in `engine-overlay/` is the exception: it is
+    # in this repository, and `launcher.py install` is what put it there.
+    installed: dict[str, str] = {}
+    stray = []
+    for line in _git("ls-files", "--others", "--exclude-standard", "defaults").splitlines():
+        rel = line.strip()
+        if not rel:
+            continue
+        digest = _sha256(ENGINE_DIR / rel)
+        ours = OVERLAY_DIR / rel
+        if ours.is_file() and _sha256(ours) == digest:
+            installed[rel] = digest
+        else:
+            stray.append(rel)
     if stray:
         raise PinError(
             "the vendored engine has untracked files under defaults/, which the "
@@ -138,7 +148,7 @@ def read_tree() -> dict[str, Any]:
         )
 
     upstream = _git("merge-base", "HEAD", UPSTREAM_REF)
-    overlay: dict[str, str] = {}
+    overlay: dict[str, str] = dict(installed)
     for line in _git("diff", "--name-status", upstream, "HEAD").splitlines():
         status, _, rel = line.partition("\t")
         rel = rel.strip().replace("\\", "/")
